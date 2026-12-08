@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>zERO Thumb Maker — Montador 1280×720</title>
+
+  <!-- Google Fonts: Interface (Inter) + Fontes condensadas impactantes para Phonk -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Montserrat:wght@900&family=Oswald:wght@700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            base: '#0b0b0f',
+            card: '#14141b',
+            stroke: '#272733',
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-[#0b0b0f] text-zinc-100 font-sans antialiased min-h-screen overflow-x-hidden selection:bg-purple-500/30 selection:text-white">
+
+  <!-- Container Principal -->
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-20 space-y-5">
+
+    <!-- Cabeçalho Compacto -->
+    <header class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-zinc-900 to-black border border-[#272733] flex items-center justify-center shrink-0 shadow-lg shadow-purple-950/20">
+          <span class="text-white font-black tracking-tighter text-base">z0</span>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white truncate">
+            zERO Thumb Maker
+          </h1>
+          <p class="text-xs text-zinc-400 truncate">
+            Grade 5×2 automática • Saída exata 1280×720
+          </p>
+        </div>
+      </div>
+
+      <!-- Contador de capas carregadas -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="filledBadge" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#14141b] border border-[#272733] text-zinc-300">
+          0 / 10 capas
+        </span>
+      </div>
+    </header>
+
+    <!-- Seção 1: Preview Ao Vivo 16:9 (Canvas 1280x720 + Drag & Drop + Overlay YouTube) -->
+    <section class="bg-[#14141b] border border-[#272733] rounded-2xl p-3 sm:p-4 shadow-2xl shadow-black/50 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-xs sm:text-sm font-semibold text-zinc-200">Preview Ao Vivo (1280×720)</span>
+        </div>
+        <span id="canvasHint" class="text-[11px] sm:text-xs text-zinc-400">
+          Toque em um espaço para carregar ou arraste 10 fotos aqui
+        </span>
+      </div>
+
+      <!-- Área do Canvas com Dropzone -->
+      <div
+        id="dropZone"
+        class="relative w-full aspect-video rounded-xl overflow-hidden bg-black border-2 border-[#272733] transition-all duration-200 cursor-pointer select-none group"
+      >
+        <!-- Canvas real de saída 1280x720 -->
+        <canvas
+          id="thumbCanvas"
+          width="1280"
+          height="720"
+          class="w-full h-full block"
+        ></canvas>
+
+        <!-- Overlay HTML opcional simulando o selo de tempo do YouTube (NÃO entra no download) -->
+        <div
+          id="ytDurationBadge"
+          class="pointer-events-none absolute right-[1.8%] bottom-[3.2%] bg-black/85 text-white font-semibold tracking-tight rounded-md px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs md:text-sm leading-tight shadow-md border border-white/10"
+        >
+          12:00
+        </div>
+
+        <!-- Feedback visual ao arrastar imagens por cima no PC -->
+        <div
+          id="dragOverlay"
+          class="hidden pointer-events-none absolute inset-0 bg-purple-600/25 backdrop-blur-[2px] border-2 border-dashed border-purple-400 flex flex-col items-center justify-center gap-2 rounded-xl"
+        >
+          <div class="px-4 py-2 rounded-xl bg-black/85 border border-purple-400/50 text-white font-semibold text-sm sm:text-base shadow-xl">
+            Solte suas capas aqui para preencher a grade
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Download Direto (sempre acessível logo abaixo do preview) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+        <button
+          id="downloadPngBtn"
+          type="button"
+          class="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-zinc-950 font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+        >
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span>Baixar Thumb PNG (1280×720)</span>
+        </button>
+
+        <button
+          id="downloadJpgBtn"
+          type="button"
+          class="w-full py-3.5 px-4 rounded-xl bg-[#1b1b25] hover:bg-[#242433] active:scale-[0.99] text-white font-semibold text-sm sm:text-base border border-[#2f2f3f] transition-all flex items-center justify-center gap-2"
+        >
+          <svg class="w-5 h-5 shrink-0 text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span>Baixar JPG (Leve &lt; 2MB)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Seção 2: Upload em Lote + Título da Faixa Central -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- Card: Upload em Lote e Ações Rápidas -->
+      <section class="lg:col-span-5 bg-[#14141b] border border-[#272733] rounded-2xl p-4 space-y-3 flex flex-col justify-between">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white uppercase tracking-wider">1. Carregar Capas</h2>
+            <span class="text-[11px] text-zinc-400">JPG, PNG, WEBP</span>
+          </div>
+
+          <!-- Input oculto de upload em lote -->
+          <input id="batchInput" type="file" multiple accept="image/*" class="hidden" />
+          <!-- Input oculto de upload individual -->
+          <input id="singleInput" type="file" accept="image/*" class="hidden" />
+
+          <!-- Botão Principal de Upload em Lote -->
+          <button
+            id="batchUploadBtn"
+            type="button"
+            class="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-zinc-200 active:scale-[0.99] text-zinc-950 font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-md"
+          >
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span>Selecionar até 10 capas de uma vez</span>
+          </button>
+
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            As imagens se ajustam automaticamente sem distorcer. No PC, você também pode arrastar as 10 fotos direto para cima do preview.
+          </p>
+        </div>
+
+        <!-- Botões secundários: Embaralhar e Limpar -->
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button
+            id="shuffleBtn"
+            type="button"
+            class="py-2.5 px-3 rounded-xl bg-[#1b1b25] hover:bg-[#252534] active:scale-[0.98] border border-[#2c2c3a] text-xs sm:text-sm font-semibold text-zinc-200 transition-all flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+            </svg>
+            <span>Embaralhar</span>
+          </button>
+
+          <button
+            id="clearAllBtn"
+            type="button"
+            class="py-2.5 px-3 rounded-xl bg-[#1b1b25] hover:bg-red-950/50 hover:border-red-500/40 hover:text-red-300 active:scale-[0.98] border border-[#2c2c3a] text-xs sm:text-sm font-semibold text-zinc-300 transition-all flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span>Limpar todas</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Card: Título da Faixa Central + Presets -->
+      <section class="lg:col-span-7 bg-[#14141b] border border-[#272733] rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-white uppercase tracking-wider">2. Título da Faixa Central</h2>
+          <span class="text-[11px] text-emerald-400 font-medium">Auto-ajuste ativo</span>
+        </div>
+
+        <input
+          id="titleInput"
+          type="text"
+          value="TOP 10 CHRISTMAS PHONK/FUNK 2026"
+          placeholder="Digite o título da thumb..."
+          maxlength="80"
+          class="w-full px-3.5 py-3 rounded-xl bg-[#0b0b0f] border border-[#2d2d3d] focus:border-purple-500 focus:outline-none text-white font-semibold text-sm sm:text-base placeholder-zinc-500 transition-colors"
+        />
+
+        <!-- Presets rápidos clicáveis -->
+        <div class="space-y-1.5">
+          <span class="text-[11px] font-medium text-zinc-400">Presets rápidos do canal zERO:</span>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-preset="TOP 10 MOST VIRAL PHONK/FUNK 2026"
+              class="preset-btn px-3 py-2 rounded-xl bg-[#1b1b25] hover:bg-purple-500/20 hover:border-purple-400/50 border border-[#2c2c3a] text-xs font-semibold text-zinc-200 transition-all active:scale-[0.98]"
+            >
+              VIRAL 2026
+            </button>
+            <button
+              type="button"
+              data-preset="TOP 10 CHRISTMAS PHONK/FUNK 2026"
+              class="preset-btn px-3 py-2 rounded-xl bg-[#1b1b25] hover:bg-emerald-500/20 hover:border-emerald-400/50 border border-[#2c2c3a] text-xs font-semibold text-zinc-200 transition-all active:scale-[0.98]"
+            >
+              🎄 CHRISTMAS 2026
+            </button>
+            <button
+              type="button"
+              data-preset="TOP 10 MOST VIRAL PHONK/FUNK 2027"
+              class="preset-btn px-3 py-2 rounded-xl bg-[#1b1b25] hover:bg-purple-500/20 hover:border-purple-400/50 border border-[#2c2c3a] text-xs font-semibold text-zinc-200 transition-all active:scale-[0.98]"
+            >
+              🔥 VIRAL 2027
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Seção 3: Gerenciador dos 10 Espaços (Substituir / Trocar Posição) -->
+    <section class="bg-[#14141b] border border-[#272733] rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-white uppercase tracking-wider">3. Gerenciar os 10 Espaços</h2>
+          <p id="slotModeDesc" class="text-xs text-zinc-400 mt-0.5">
+            Toque em qualquer quadrado para escolher ou trocar apenas aquela capa.
+          </p>
+        </div>
+
+        <!-- Botão de Modo Trocar Posição -->
+        <button
+          id="swapModeBtn"
+          type="button"
+          class="px-3.5 py-2.5 rounded-xl bg-[#1b1b25] hover:bg-[#252534] border border-[#2f2f3f] text-xs sm:text-sm font-semibold text-zinc-200 transition-all flex items-center gap-2 active:scale-[0.98]"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+          </svg>
+          <span id="swapModeLabel">Trocar posição</span>
+        </button>
+      </div>
+
+      <!-- Grade 5x2 das Miniaturas dos 10 Slots -->
+      <div id="slotsGrid" class="grid grid-cols-5 gap-2 sm:gap-2.5">
+        <!-- Renderizado dinamicamente via JS -->
+      </div>
+    </section>
+
+    <!-- Seção 4: Ajustes Finos (Painel Expansível Limpo) -->
+    <section class="bg-[#14141b] border border-[#272733] rounded-2xl overflow-hidden">
+      <button
+        id="toggleFineBtn"
+        type="button"
+        class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-[#191923] transition-colors"
+      >
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          <div>
+            <h2 class="text-sm font-bold text-white uppercase tracking-wider">4. Ajustes Finos</h2>
+            <p class="text-xs text-zinc-400">Fonte, altura da faixa, divisórias, tema e selo 12:00</p>
+          </div>
+        </div>
+        <svg id="fineChevron" class="w-5 h-5 text-zinc-400 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      <div id="finePanel" class="px-4 pb-5 pt-2 border-t border-[#272733] space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+          <!-- Seletor de Fonte -->
+          <div class="space-y-1.5">
+            <label for="fontSelect" class="block text-xs font-semibold text-zinc-300">
+              Fonte do Título
+            </label>
+            <select
+              id="fontSelect"
+              class="w-full px-3 py-2.5 rounded-xl bg-[#0b0b0f] border border-[#2d2d3d] focus:border-purple-500 focus:outline-none text-sm text-white font-medium"
+            >
+              <option value="Anton" selected>Anton (Padrão Condensada)</option>
+              <option value="Oswald">Oswald Bold</option>
+              <option value="Bebas Neue">Bebas Neue</option>
+              <option value="Montserrat">Montserrat Black</option>
+              <option value="Impact">Impact / Arial Black</option>
+            </select>
+          </div>
+
+          <!-- Tema da Faixa Central -->
+          <div class="space-y-1.5">
+            <span class="block text-xs font-semibold text-zinc-300">Tema da Faixa Central</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                id="themeWhiteBtn"
+                type="button"
+                class="py-2.5 px-3 rounded-xl text-xs font-bold border transition-all bg-white text-black border-white"
+              >
+                Branca + Preto
+              </button>
+              <button
+                id="themeBlackBtn"
+                type="button"
+                class="py-2.5 px-3 rounded-xl text-xs font-bold border transition-all bg-[#0b0b0f] text-zinc-300 border-[#2d2d3d] hover:border-zinc-500"
+              >
+                Preta + Branco
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sliders: Tamanho da Fonte, Altura da Faixa, Divisória -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- Tamanho da Fonte -->
+          <div class="space-y-2 bg-[#0b0b0f] border border-[#22222e] rounded-xl p-3">
+            <div class="flex items-center justify-between text-xs">
+              <label for="fontScaleRange" class="font-semibold text-zinc-300">Tamanho da fonte</label>
+              <span id="fontScaleVal" class="font-mono font-bold text-purple-400">95%</span>
+            </div>
+            <input
+              id="fontScaleRange"
+              type="range"
+              min="60"
+              max="115"
+              value="95"
+              class="w-full accent-purple-500 cursor-pointer"
+            />
+          </div>
+
+          <!-- Altura da Faixa -->
+          <div class="space-y-2 bg-[#0b0b0f] border border-[#22222e] rounded-xl p-3">
+            <div class="flex items-center justify-between text-xs">
+              <label for="bannerHeightRange" class="font-semibold text-zinc-300">Altura da faixa</label>
+              <span id="bannerHeightVal" class="font-mono font-bold text-purple-400">148px</span>
+            </div>
+            <input
+              id="bannerHeightRange"
+              type="range"
+              min="110"
+              max="200"
+              value="148"
+              class="w-full accent-purple-500 cursor-pointer"
+            />
+          </div>
+
+          <!-- Divisória Preta -->
+          <div class="space-y-2 bg-[#0b0b0f] border border-[#22222e] rounded-xl p-3">
+            <div class="flex items-center justify-between text-xs">
+              <label for="gapRange" class="font-semibold text-zinc-300">Divisória preta</label>
+              <span id="gapVal" class="font-mono font-bold text-purple-400">4px</span>
+            </div>
+            <input
+              id="gapRange"
+              type="range"
+              min="0"
+              max="10"
+              value="4"
+              class="w-full accent-purple-500 cursor-pointer"
+            />
+          </div>
+        </div>
+
+        <!-- Toggle: Simular Selo de Tempo do YouTube (12:00) -->
+        <div class="flex items-center justify-between gap-3 bg-[#0b0b0f] border border-[#22222e] rounded-xl p-3.5">
+          <div class="min-w-0">
+            <p class="text-xs sm:text-sm font-semibold text-zinc-100">
+              Simular selo de tempo do YouTube (12:00)
+            </p>
+            <p class="text-[11px] text-zinc-400">
+              Apenas guia visual no preview para checar a capa #10 (não aparece na imagem baixada).
+            </p>
+          </div>
+          <button
+            id="ytBadgeToggle"
+            type="button"
+            role="switch"
+            aria-checked="true"
+            class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-emerald-500 transition-colors duration-200 focus:outline-none"
+          >
+            <span
+              id="ytBadgeKnob"
+              class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow transition duration-200 translate-x-5"
+            ></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Toast de Feedback Visual -->
+  <div
+    id="toast"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-zinc-900/95 border border-purple-500/40 text-white text-xs sm:text-sm font-semibold shadow-2xl opacity-0 pointer-events-none translate-y-3 transition-all duration-200 max-w-[92vw] text-center"
+  >
+    Pronto!
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================
+      // 1. CONSTANTES E ESTADO GLOBAL DA APLICAÇÃO
+      // =========================================================
+      const CANVAS_W = 1280;
+      const CANVAS_H = 720;
+      const TOTAL_SLOTS = 10;
+      const SAFE_MARGIN_X = 32; // Margem lateral segura para o título nunca encostar nas bordas
+
+      const state = {
+        // Cada slot guarda { img: HTMLImageElement, src: string, name: string } ou null
+        slots: Array(TOTAL_SLOTS).fill(null),
+        title: 'TOP 10 CHRISTMAS PHONK/FUNK 2026',
+        fontFamily: 'Anton',
+        fontScale: 95,       // 60% a 115%
+        bannerHeight: 148,   // 110px a 200px
+        gap: 4,              // 0px a 10px
+        bannerTheme: 'white', // 'white' (Faixa Branca + Preto) | 'black' (Faixa Preta + Branco)
+        showYtBadge: true,
+        swapMode: false,
+        swapSourceIndex: null,
+        pendingSingleSlot: null,
+      };
+
+      // =========================================================
+      // 2. REFERÊNCIAS DE ELEMENTOS DO DOM
+      // =========================================================
+      const canvas = document.getElementById('thumbCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const dropZone = document.getElementById('dropZone');
+      const dragOverlay = document.getElementById('dragOverlay');
+      const ytDurationBadge = document.getElementById('ytDurationBadge');
+      const filledBadge = document.getElementById('filledBadge');
+      const canvasHint = document.getElementById('canvasHint');
+
+      const batchInput = document.getElementById('batchInput');
+      const singleInput = document.getElementById('singleInput');
+      const batchUploadBtn = document.getElementById('batchUploadBtn');
+      const shuffleBtn = document.getElementById('shuffleBtn');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+
+      const titleInput = document.getElementById('titleInput');
+      const presetBtns = document.querySelectorAll('.preset-btn');
+
+      const slotsGrid = document.getElementById('slotsGrid');
+      const swapModeBtn = document.getElementById('swapModeBtn');
+      const swapModeLabel = document.getElementById('swapModeLabel');
+      const slotModeDesc = document.getElementById('slotModeDesc');
+
+      const toggleFineBtn = document.getElementById('toggleFineBtn');
+      const finePanel = document.getElementById('finePanel');
+      const fineChevron = document.getElementById('fineChevron');
+
+      const fontSelect = document.getElementById('fontSelect');
+      const themeWhiteBtn = document.getElementById('themeWhiteBtn');
+      const themeBlackBtn = document.getElementById('themeBlackBtn');
+
+      const fontScaleRange = document.getElementById('fontScaleRange');
+      const fontScaleVal = document.getElementById('fontScaleVal');
+      const bannerHeightRange = document.getElementById('bannerHeightRange');
+      const bannerHeightVal = document.getElementById('bannerHeightVal');
+      const gapRange = document.getElementById('gapRange');
+      const gapVal = document.getElementById('gapVal');
+
+      const ytBadgeToggle = document.getElementById('ytBadgeToggle');
+      const ytBadgeKnob = document.getElementById('ytBadgeKnob');
+
+      const downloadPngBtn = document.getElementById('downloadPngBtn');
+      const downloadJpgBtn = document.getElementById('downloadJpgBtn');
+      const toastEl = document.getElementById('toast');
+
+      let toastTimer = null;
+
+      // =========================================================
+      // 3. UTILITÁRIOS (TOAST, LEITURA DE IMAGENS, GEOMETRIA)
+      // =========================================================
+
+      /** Exibe notificação flutuante sem bloquear a tela */
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+        }, 2600);
+      }
+
+      /** Calcula as coordenadas exatas (pixel-perfect) dos 10 slots e da faixa central */
+      function getLayoutMetrics() {
+        const gap = state.gap;
+        const bannerH = state.bannerHeight;
+        const bannerY = Math.round((CANVAS_H - bannerH) / 2);
+
+        const topY = 0;
+        const topH = Math.max(20, bannerY - gap);
+
+        const botY = bannerY + bannerH + gap;
+        const botH = Math.max(20, CANVAS_H - botY);
+
+        const availW = CANVAS_W - 4 * gap;
+        const rects = [];
+
+        for (let row = 0; row < 2; row++) {
+          const y = row === 0 ? topY : botY;
+          const h = row === 0 ? topH : botH;
+
+          for (let col = 0; col < 5; col++) {
+            const x0 = Math.round((col * availW) / 5) + col * gap;
+            const x1 = Math.round(((col + 1) * availW) / 5) + col * gap;
+            rects.push({ x: x0, y, w: x1 - x0, h });
+          }
+        }
+
+        return { rects, bannerY, bannerH };
+      }
+
+      /** Carrega um arquivo File como HTMLImageElement de forma segura */
+      function loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith('image/')) {
+            reject(new Error('Arquivo inválido'));
+            return;
+          }
+          const objectUrl = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            resolve({ img, src: objectUrl, name: file.name });
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            reject(new Error('Falha ao ler imagem'));
+          };
+          img.src = objectUrl;
+        });
+      }
+
+      /** Libera ObjectURL antiga ao substituir ou limpar um slot */
+      function revokeSlotUrl(slot) {
+        if (slot && slot.src && slot.src.startsWith('blob:')) {
+          try {
+            URL.revokeObjectURL(slot.src);
+          } catch (_) {
+            // Ignora erro caso já tenha sido revogada
+          }
+        }
+      }
+
+      /** Monta a string CSS de fonte para o Canvas */
+      function getCanvasFontString(sizePx) {
+        switch (state.fontFamily) {
+          case 'Anton':
+            return `400 ${sizePx}px "Anton", Impact, sans-serif`;
+          case 'Oswald':
+            return `700 ${sizePx}px "Oswald", Impact, sans-serif`;
+          case 'Bebas Neue':
+            return `400 ${sizePx}px "Bebas Neue", Impact, sans-serif`;
+          case 'Montserrat':
+            return `900 ${sizePx}px "Montserrat", "Arial Black", sans-serif`;
+          case 'Impact':
+          default:
+            return `900 ${sizePx}px Impact, "Arial Black", sans-serif`;
+        }
+      }
+
+      // =========================================================
+      // 4. RENDERIZAÇÃO DO CANVAS (1280x720 PIXEL A PIXEL)
+      // =========================================================
+
+      /** Desenha uma imagem simulando CSS object-fit: cover sem esticar */
+      function drawImageCover(img, dx, dy, dw, dh) {
+        const imgW = img.naturalWidth || img.width;
+        const imgH = img.naturalHeight || img.height;
+        if (!imgW || !imgH) return;
+
+        const srcRatio = imgW / imgH;
+        const dstRatio = dw / dh;
+
+        let sx = 0;
+        let sy = 0;
+        let sw = imgW;
+        let sh = imgH;
+
+        if (srcRatio > dstRatio) {
+          // Imagem mais larga que o espaço: corta laterais mantendo o centro
+          sw = imgH * dstRatio;
+          sx = (imgW - sw) / 2;
+        } else {
+          // Imagem mais alta que o espaço: corta topo/base mantendo o centro
+          sh = imgW / dstRatio;
+          sy = (imgH - sh) / 2;
+        }
+
+        ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+      }
+
+      /**
+       * Renderiza a thumbnail completa no canvas.
+       * @param {boolean} isExport - Se true, omite guias de espaço vazio ("+ Capa") e destaques de seleção
+       */
+      function renderCanvas(isExport = false) {
+        try {
+          const { rects, bannerY, bannerH } = getLayoutMetrics();
+
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+
+          // 1. Fundo 100% preto sólido (#000000) para zerar riscos/cantos brancos
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+          // 2. Desenha os 10 espaços da grade 5x2
+          for (let i = 0; i < TOTAL_SLOTS; i++) {
+            const r = rects[i];
+            const slot = state.slots[i];
+
+            if (slot && slot.img) {
+              drawImageCover(slot.img, r.x, r.y, r.w, r.h);
+            } else {
+              // Espaço vazio
+              ctx.fillStyle = isExport ? '#14141a' : '#1e1e26';
+              ctx.fillRect(r.x, r.y, r.w, r.h);
+
+              if (!isExport) {
+                // Borda interna sutil
+                ctx.strokeStyle = '#323244';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(r.x + 10, r.y + 10, r.w - 20, r.h - 20);
+
+                // Número grande sutil (#1 a #10)
+                ctx.fillStyle = '#52526b';
+                ctx.font = '700 44px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`#${i + 1}`, r.x + r.w / 2, r.y + r.h / 2 - 14);
+
+                // Rótulo "+ Capa"
+                ctx.fillStyle = '#8b8ba7';
+                ctx.font = '600 20px Inter, sans-serif';
+                ctx.fillText('+ Capa', r.x + r.w / 2, r.y + r.h / 2 + 28);
+              }
+            }
+
+            // Destaque visual no preview se o modo "Trocar posição" tiver este slot selecionado
+            if (!isExport && state.swapMode && state.swapSourceIndex === i) {
+              ctx.fillStyle = 'rgba(168, 85, 247, 0.28)';
+              ctx.fillRect(r.x, r.y, r.w, r.h);
+              ctx.strokeStyle = '#c084fc';
+              ctx.lineWidth = 8;
+              ctx.strokeRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8);
+            }
+          }
+
+          // 3. Faixa central horizontal de ponta a ponta
+          const isWhiteBanner = state.bannerTheme === 'white';
+          ctx.fillStyle = isWhiteBanner ? '#FFFFFF' : '#000000';
+          ctx.fillRect(0, bannerY, CANVAS_W, bannerH);
+
+          // 4. Texto central com ajuste automático de largura (auto-fit) e centralização óptica
+          const rawTitle = (state.title || '').trim();
+          if (rawTitle.length > 0) {
+            const maxTextW = CANVAS_W - SAFE_MARGIN_X * 2;
+            const scaleFactor = state.fontScale / 100;
+
+            // Bebas Neue tem proporção mais alta por px; compensamos levemente para manter harmonia
+            const fontCompensation = state.fontFamily === 'Bebas Neue' ? 0.84 : 0.72;
+            let fontSize = Math.round(bannerH * fontCompensation * scaleFactor);
+            fontSize = Math.max(20, Math.min(fontSize, bannerH - 12));
+
+            ctx.font = getCanvasFontString(fontSize);
+            let measured = ctx.measureText(rawTitle).width;
+
+            // Reduz proporcionalmente se o texto passar da largura segura
+            if (measured > maxTextW && measured > 0) {
+              fontSize = Math.max(18, Math.floor(fontSize * (maxTextW / measured)));
+              ctx.font = getCanvasFontString(fontSize);
+              measured = ctx.measureText(rawTitle).width;
+
+              // Garantia fina caso o arredondamento ainda passe alguns pixels
+              while (measured > maxTextW && fontSize > 16) {
+                fontSize -= 2;
+                ctx.font = getCanvasFontString(fontSize);
+                measured = ctx.measureText(rawTitle).width;
+              }
+            }
+
+            ctx.fillStyle = isWhiteBanner ? '#000000' : '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Centralização vertical óptica precisa para fontes condensadas
+            const metrics = ctx.measureText(rawTitle);
+            const ascent = metrics.actualBoundingBoxAscent || fontSize * 0.36;
+            const descent = metrics.actualBoundingBoxDescent || fontSize * 0.36;
+            const opticalY = bannerY + bannerH / 2 + (ascent - descent) / 2;
+
+            ctx.fillText(rawTitle, CANVAS_W / 2, opticalY);
+          }
+
+          ctx.restore();
+        } catch (err) {
+          console.error('Erro ao renderizar canvas:', err);
+        }
+      }
+
+      // =========================================================
+      // 5. GERENCIADOR VISUAL DOS 10 ESPAÇOS (MINIATURAS)
+      // =========================================================
+
+      function updateCountersAndUI() {
+        const filledCount = state.slots.filter(Boolean).length;
+        filledBadge.textContent = `${filledCount} / 10 capas`;
+        if (filledCount === TOTAL_SLOTS) {
+          filledBadge.className =
+            'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
+        } else {
+          filledBadge.className =
+            'px-3 py-1.5 rounded-full text-xs font-semibold bg-[#14141b] border border-[#272733] text-zinc-300';
+        }
+
+        // Estado visual do botão "Trocar posição"
+        if (state.swapMode) {
+          swapModeBtn.className =
+            'px-3.5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 border border-purple-400 text-xs sm:text-sm font-bold text-white transition-all flex items-center gap-2 shadow-lg shadow-purple-600/30 active:scale-[0.98]';
+          swapModeLabel.textContent =
+            state.swapSourceIndex !== null
+              ? `Trocar #${state.swapSourceIndex + 1} com...`
+              : 'Modo Troca: ATIVO';
+          slotModeDesc.textContent =
+            state.swapSourceIndex !== null
+              ? `Agora toque no espaço de destino para inverter com a capa #${state.swapSourceIndex + 1}.`
+              : 'Toque na 1ª capa e depois na 2ª capa para trocar as duas de lugar.';
+          canvasHint.textContent = 'Modo Trocar Posição ativo: toque em duas capas no preview ou abaixo';
+        } else {
+          swapModeBtn.className =
+            'px-3.5 py-2.5 rounded-xl bg-[#1b1b25] hover:bg-[#252534] border border-[#2f2f3f] text-xs sm:text-sm font-semibold text-zinc-200 transition-all flex items-center gap-2 active:scale-[0.98]';
+          swapModeLabel.textContent = 'Trocar posição';
+          slotModeDesc.textContent =
+            'Toque em qualquer quadrado para escolher ou trocar apenas aquela capa.';
+          canvasHint.textContent =
+            'Toque em um espaço para carregar ou arraste 10 fotos aqui';
+        }
+
+        renderSlotsGrid();
+        renderCanvas(false);
+      }
+
+      function renderSlotsGrid() {
+        slotsGrid.innerHTML = '';
+
+        for (let i = 0; i < TOTAL_SLOTS; i++) {
+          const slot = state.slots[i];
+          const isSwapSource = state.swapMode && state.swapSourceIndex === i;
+
+          const card = document.createElement('div');
+          card.className =
+            'relative aspect-square rounded-xl overflow-hidden bg-[#0b0b0f] border-2 transition-all cursor-pointer select-none group ' +
+            (isSwapSource
+              ? 'border-purple-400 ring-2 ring-purple-500/50 scale-[0.97]'
+              : slot
+                ? 'border-[#2d2d3d] hover:border-zinc-400'
+                : 'border-dashed border-[#2b2b3b] hover:border-purple-400/70');
+
+          // Clique no slot (substitui individualmente ou faz swap)
+          card.addEventListener('click', () => handleSlotAction(i));
+
+          if (slot) {
+            const thumb = document.createElement('img');
+            thumb.src = slot.src;
+            thumb.alt = `Capa #${i + 1}`;
+            thumb.className = 'w-full h-full object-cover block';
+            card.appendChild(thumb);
+
+            // Botão discreto para remover só esta capa (fora do modo troca)
+            if (!state.swapMode) {
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.title = `Remover capa #${i + 1}`;
+              delBtn.className =
+                'absolute top-1 right-1 w-6 h-6 rounded-lg bg-black/80 hover:bg-red-600 text-white text-xs font-bold flex items-center justify-center border border-white/15 transition-colors';
+              delBtn.textContent = '×';
+              delBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                revokeSlotUrl(state.slots[i]);
+                state.slots[i] = null;
+                updateCountersAndUI();
+                showToast(`Espaço #${i + 1} limpo`);
+              });
+              card.appendChild(delBtn);
+            }
+          } else {
+            const emptyBox = document.createElement('div');
+            emptyBox.className =
+              'w-full h-full flex flex-col items-center justify-center text-zinc-500 group-hover:text-zinc-300 transition-colors p-1';
+            emptyBox.innerHTML = `
+              <span class="text-sm sm:text-base font-bold">+</span>
+              <span class="text-[10px] font-medium hidden sm:inline">Capa</span>
+            `;
+            card.appendChild(emptyBox);
+          }
+
+          // Badge com o número da posição (#1 a #10)
+          const numBadge = document.createElement('span');
+          numBadge.className =
+            'absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none ' +
+            (isSwapSource
+              ? 'bg-purple-500 text-white'
+              : 'bg-black/80 text-zinc-200 border border-white/10');
+          numBadge.textContent = isSwapSource ? `#${i + 1} ✓` : `#${i + 1}`;
+          card.appendChild(numBadge);
+
+          slotsGrid.appendChild(card);
+        }
+      }
+
+      /** Gerencia clique em um slot (tanto no preview quanto na grade inferior) */
+      function handleSlotAction(index) {
+        if (state.swapMode) {
+          if (state.swapSourceIndex === null) {
+            state.swapSourceIndex = index;
+            updateCountersAndUI();
+          } else if (state.swapSourceIndex === index) {
+            // Clicou no mesmo: cancela seleção de origem
+            state.swapSourceIndex = null;
+            updateCountersAndUI();
+          } else {
+            // Inverte os dois espaços
+            const a = state.swapSourceIndex;
+            const b = index;
+            const temp = state.slots[a];
+            state.slots[a] = state.slots[b];
+            state.slots[b] = temp;
+            state.swapSourceIndex = null;
+            updateCountersAndUI();
+            showToast(`Posições #${a + 1} e #${b + 1} trocadas!`);
+          }
+          return;
+        }
+
+        // Modo normal: abre seletor de imagem para substituir só esse slot
+        state.pendingSingleSlot = index;
+        singleInput.value = '';
+        singleInput.click();
+      }
+
+      // =========================================================
+      // 6. UPLOAD EM LOTE, INDIVIDUAL E DRAG & DROP
+      // =========================================================
+
+      async function handleBatchFiles(fileList) {
+        const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
+        if (files.length === 0) {
+          showToast('Nenhuma imagem válida encontrada.');
+          return;
+        }
+
+        // Limita a no máximo 10 arquivos por vez
+        const selected = files.slice(0, TOTAL_SLOTS);
+        const loaded = [];
+
+        for (const file of selected) {
+          try {
+            const item = await loadImageFromFile(file);
+            loaded.push(item);
+          } catch (_) {
+            // Pula arquivo corrompido
+          }
+        }
+
+        if (loaded.length === 0) {
+          showToast('Não foi possível abrir as imagens selecionadas.');
+          return;
+        }
+
+        // Se selecionou 10 imagens, preenche tudo do #1 ao #10;
+        // caso contrário, preenche espaços vazios primeiro e depois substitui do #1 em diante.
+        if (loaded.length === TOTAL_SLOTS) {
+          for (let i = 0; i < TOTAL_SLOTS; i++) {
+            revokeSlotUrl(state.slots[i]);
+            state.slots[i] = loaded[i];
+          }
+        } else {
+          let cursor = 0;
+          // 1ª passada: ocupa espaços vazios
+          for (let i = 0; i < TOTAL_SLOTS && cursor < loaded.length; i++) {
+            if (!state.slots[i]) {
+              state.slots[i] = loaded[cursor++];
+            }
+          }
+          // 2ª passada (se ainda restarem fotos): substitui a partir do #1
+          for (let i = 0; i < TOTAL_SLOTS && cursor < loaded.length; i++) {
+            revokeSlotUrl(state.slots[i]);
+            state.slots[i] = loaded[cursor++];
+          }
+        }
+
+        updateCountersAndUI();
+        showToast(
+          loaded.length === 1
+            ? '1 capa carregada com sucesso!'
+            : `${loaded.length} capas carregadas com sucesso!`
+        );
+      }
+
+      batchUploadBtn.addEventListener('click', () => {
+        batchInput.value = '';
+        batchInput.click();
+      });
+
+      batchInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length > 0) {
+          handleBatchFiles(e.target.files);
+        }
+      });
+
+      singleInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        const idx = state.pendingSingleSlot;
+        if (!file || idx === null || idx < 0 || idx >= TOTAL_SLOTS) return;
+
+        try {
+          const item = await loadImageFromFile(file);
+          revokeSlotUrl(state.slots[idx]);
+          state.slots[idx] = item;
+          updateCountersAndUI();
+          showToast(`Capa #${idx + 1} atualizada!`);
+        } catch (_) {
+          showToast('Erro ao carregar essa imagem.');
+        } finally {
+          state.pendingSingleSlot = null;
+        }
+      });
+
+      // Clique direto no preview do Canvas para carregar ou trocar slot
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = CANVAS_W / rect.width;
+        const scaleY = CANVAS_H / rect.height;
+        const cx = (e.clientX - rect.left) * scaleX;
+        const cy = (e.clientY - rect.top) * scaleY;
+
+        const { rects } = getLayoutMetrics();
+        for (let i = 0; i < rects.length; i++) {
+          const r = rects[i];
+          if (cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h) {
+            handleSlotAction(i);
+            return;
+          }
+        }
+      });
+
+      // Suporte completo a Drag & Drop no Preview (PC)
+      ['dragenter', 'dragover'].forEach((ev) => {
+        dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragOverlay.classList.remove('hidden');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((ev) => {
+        dropZone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragOverlay.classList.add('hidden');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          handleBatchFiles(files);
+        }
+      });
+
+      // =========================================================
+      // 7. AÇÕES DOS CONTROLES (TÍTULO, PRESETS, TROCA, AJUSTES)
+      // =========================================================
+
+      // Embaralhar ordem (Fisher-Yates)
+      shuffleBtn.addEventListener('click', () => {
+        const filled = state.slots.filter(Boolean).length;
+        if (filled < 2) {
+          showToast('Adicione pelo menos 2 capas para embaralhar.');
+          return;
+        }
+        for (let i = state.slots.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [state.slots[i], state.slots[j]] = [state.slots[j], state.slots[i]];
+        }
+        state.swapSourceIndex = null;
+        updateCountersAndUI();
+        showToast('Ordem das capas embaralhada!');
+      });
+
+      // Limpar todas
+      clearAllBtn.addEventListener('click', () => {
+        const hasAny = state.slots.some(Boolean);
+        if (!hasAny) {
+          showToast('A grade já está vazia.');
+          return;
+        }
+        state.slots.forEach(revokeSlotUrl);
+        state.slots = Array(TOTAL_SLOTS).fill(null);
+        state.swapSourceIndex = null;
+        updateCountersAndUI();
+        showToast('Todas as 10 capas foram removidas.');
+      });
+
+      // Alternar modo "Trocar posição"
+      swapModeBtn.addEventListener('click', () => {
+        state.swapMode = !state.swapMode;
+        state.swapSourceIndex = null;
+        updateCountersAndUI();
+      });
+
+      // Campo de título em tempo real
+      titleInput.addEventListener('input', (e) => {
+        state.title = e.target.value;
+        renderCanvas(false);
+      });
+
+      // Presets rápidos de título
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = btn.getAttribute('data-preset') || '';
+          state.title = preset;
+          titleInput.value = preset;
+          renderCanvas(false);
+          showToast('Título aplicado!');
+        });
+      });
+
+      // Expandir / Recolher painel de Ajustes Finos
+      toggleFineBtn.addEventListener('click', () => {
+        const isHidden = finePanel.classList.toggle('hidden');
+        fineChevron.classList.toggle('rotate-180', !isHidden);
+      });
+
+      // Seletor de Fonte (força carregamento da fonte escolhida antes de redesenhar)
+      fontSelect.addEventListener('change', async (e) => {
+        state.fontFamily = e.target.value;
+        try {
+          if (document.fonts && document.fonts.load) {
+            await document.fonts.load(getCanvasFontString(80));
+          }
+        } catch (_) {
+          // Segue normalmente com fallback caso offline
+        }
+        renderCanvas(false);
+      });
+
+      // Tema da Faixa Central
+      function applyBannerTheme(theme) {
+        state.bannerTheme = theme;
+        if (theme === 'white') {
+          themeWhiteBtn.className =
+            'py-2.5 px-3 rounded-xl text-xs font-bold border transition-all bg-white text-black border-white';
+          themeBlackBtn.className =
+            'py-2.5 px-3 rounded-xl text-xs font-bold border transition-all bg-[#0b0b0f] text-zinc-300 border-[#2d2d3d] hover:border-zinc-500';
+        } else {
+          themeWhiteBtn.className =
+            'py-2.5 px-3 rounded-xl text-xs font-bold border transition-all bg-[#0b0b0f] text-zinc-300 border-[#2d2d3d] hover:border-zinc-500';
+          themeBlackBtn.className =
+            'py-2.5 px-3 rounded-xl text-xs font-bold border transition-all bg-purple-600 text-white border-purple-400';
+        }
+        renderCanvas(false);
+      }
+
+      themeWhiteBtn.addEventListener('click', () => applyBannerTheme('white'));
+      themeBlackBtn.addEventListener('click', () => applyBannerTheme('black'));
+
+      // Sliders de ajustes finos
+      fontScaleRange.addEventListener('input', (e) => {
+        state.fontScale = Number(e.target.value);
+        fontScaleVal.textContent = `${state.fontScale}%`;
+        renderCanvas(false);
+      });
+
+      bannerHeightRange.addEventListener('input', (e) => {
+        state.bannerHeight = Number(e.target.value);
+        bannerHeightVal.textContent = `${state.bannerHeight}px`;
+        renderCanvas(false);
+      });
+
+      gapRange.addEventListener('input', (e) => {
+        state.gap = Number(e.target.value);
+        gapVal.textContent = `${state.gap}px`;
+        renderCanvas(false);
+      });
+
+      // Toggle do selo de tempo do YouTube (12:00)
+      ytBadgeToggle.addEventListener('click', () => {
+        state.showYtBadge = !state.showYtBadge;
+        ytBadgeToggle.setAttribute('aria-checked', String(state.showYtBadge));
+        if (state.showYtBadge) {
+          ytBadgeToggle.classList.remove('bg-zinc-700');
+          ytBadgeToggle.classList.add('bg-emerald-500');
+          ytBadgeKnob.classList.remove('translate-x-0');
+          ytBadgeKnob.classList.add('translate-x-5');
+          ytDurationBadge.classList.remove('hidden');
+        } else {
+          ytBadgeToggle.classList.remove('bg-emerald-500');
+          ytBadgeToggle.classList.add('bg-zinc-700');
+          ytBadgeKnob.classList.remove('translate-x-5');
+          ytBadgeKnob.classList.add('translate-x-0');
+          ytDurationBadge.classList.add('hidden');
+        }
+      });
+
+      // =========================================================
+      // 8. EXPORTAÇÃO / DOWNLOAD DIRETO (1280x720)
+      // =========================================================
+
+      /** Gera um nome de arquivo limpo com base no título da faixa */
+      function buildFilename(ext) {
+        const slug = (state.title || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 48);
+
+        return slug ? `zero-${slug}-1280x720.${ext}` : `zero-thumb-1280x720.${ext}`;
+      }
+
+      /** Exporta o Canvas limpo (sem guias visuais nem selo 12:00) */
+      function exportThumbnail(format) {
+        try {
+          const filledCount = state.slots.filter(Boolean).length;
+          const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
+          const quality = format === 'jpg' ? 0.92 : undefined;
+          const filename = buildFilename(format);
+
+          // Renderiza versão limpa para exportação
+          renderCanvas(true);
+
+          const finishExport = (blob) => {
+            // Restaura imediatamente o preview normal com guias
+            renderCanvas(false);
+
+            if (!blob) {
+              // Fallback com dataURL caso toBlob falhe
+              const dataUrl = canvas.toDataURL(mime, quality);
+              const link = document.createElement('a');
+              link.href = dataUrl;
+              link.download = filename;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+            } else {
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = filename;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              setTimeout(() => URL.revokeObjectURL(url), 1500);
+            }
+
+            const sizeNote =
+              blob && format === 'jpg'
+                ? ` (${(blob.size / 1024).toFixed(0)} KB)`
+                : '';
+            const warnNote =
+              filledCount < TOTAL_SLOTS ? ` — ${filledCount}/10 capas` : '';
+            showToast(`Thumb ${format.toUpperCase()} baixada${sizeNote}${warnNote}!`);
+          };
+
+          if (canvas.toBlob) {
+            canvas.toBlob(finishExport, mime, quality);
+          } else {
+            finishExport(null);
+          }
+        } catch (err) {
+          renderCanvas(false);
+          console.error('Erro ao baixar thumbnail:', err);
+          showToast('Erro ao gerar o arquivo. Tente novamente.');
+        }
+      }
+
+      downloadPngBtn.addEventListener('click', () => exportThumbnail('png'));
+      downloadJpgBtn.addEventListener('click', () => exportThumbnail('jpg'));
+
+      // =========================================================
+      // 9. INICIALIZAÇÃO E CARREGAMENTO DE FONTES
+      // =========================================================
+      updateCountersAndUI();
+
+      // Garante que o Canvas redesenhe assim que Anton / Oswald / Bebas Neue carregarem
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          renderCanvas(false);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
