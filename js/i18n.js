@@ -1,0 +1,304 @@
+(() => {
+  const STORAGE_KEY = 'zero_lang';
+
+  const translations = {
+    pt: {
+      'meta.title': 'zERO Thumb Maker — Montador 1280×720',
+
+      // Cabeçalho
+      'header.subtitle': 'Grade 5×2 automática • Saída exata 1280×720',
+      'header.coversCount': '{count} / 10 capas',
+      'header.themeToLight': 'Mudar para modo claro',
+      'header.themeToDark': 'Mudar para modo escuro',
+
+      // Seção 1: Preview Ao Vivo e Download
+      'preview.title': 'Preview Ao Vivo (1280×720)',
+      'preview.hintNormal': 'Toque em um espaço para carregar ou arraste 10 fotos aqui',
+      'preview.hintSwap': 'Modo Trocar Posição ativo: toque em duas capas no preview ou abaixo',
+      'preview.dragDrop': 'Solte suas capas aqui para preencher a grade',
+      'preview.emptySlotCanvas': '+ Capa',
+      'preview.downloadPng': 'Baixar Thumb PNG (1280×720)',
+      'preview.downloadJpg': 'Baixar JPG (Leve < 2MB)',
+
+      // Seção 2: Upload em Lote e Título Central
+      'upload.title': '1. Carregar Capas',
+      'upload.formats': 'JPG, PNG, WEBP',
+      'upload.batchBtn': 'Selecionar até 10 capas de uma vez',
+      'upload.help': 'As imagens se ajustam automaticamente sem distorcer. No PC, você também pode arrastar as 10 fotos direto para cima do preview.',
+      'upload.shuffle': 'Embaralhar',
+      'upload.clearAll': 'Limpar todas',
+
+      'banner.title': '2. Título da Faixa Central',
+      'banner.autoFit': 'Auto-ajuste ativo',
+      'banner.placeholder': 'Digite o título da thumb...',
+      'banner.presetsLabel': 'Presets rápidos do canal zERO:',
+
+      // Seção 3: Gerenciador dos 10 Espaços
+      'slots.title': '3. Gerenciar os 10 Espaços',
+      'slots.descNormal': 'Toque em qualquer quadrado para escolher ou trocar apenas aquela capa.',
+      'slots.descSwapPickFirst': 'Toque na 1ª capa e depois na 2ª capa para trocar as duas de lugar.',
+      'slots.descSwapPickSecond': 'Agora toque no espaço de destino para inverter com a capa #{n}.',
+      'slots.swapBtn': 'Trocar posição',
+      'slots.swapActive': 'Modo Troca: ATIVO',
+      'slots.swapWith': 'Trocar #{n} com...',
+      'slots.coverAlt': 'Capa #{n}',
+      'slots.removeTitle': 'Remover capa #{n}',
+      'slots.emptyLabel': 'Capa',
+
+      // Seção 4: Ajustes Finos
+      'fine.title': '4. Ajustes Finos',
+      'fine.subtitle': 'Fonte, altura da faixa, divisórias, tema e selo 12:00',
+      'fine.fontLabel': 'Fonte do Título',
+      'fine.fontAnton': 'Anton (Padrão Condensada)',
+      'fine.bannerThemeLabel': 'Tema da Faixa Central',
+      'fine.themeWhite': 'Branca + Preto',
+      'fine.themeBlack': 'Preta + Branco',
+      'fine.fontSize': 'Tamanho da fonte',
+      'fine.bannerHeight': 'Altura da faixa',
+      'fine.divider': 'Divisória preta',
+      'fine.ytBadgeTitle': 'Simular selo de tempo do YouTube (12:00)',
+      'fine.ytBadgeDesc': 'Apenas guia visual no preview para checar a capa #10 (não aparece na imagem baixada).',
+
+      // Rodapé
+      'footer.tagline': 'zERO Thumb Maker • Processamento 100% local no navegador',
+      'footer.langLabel': 'Idioma:',
+      'footer.switchPt': 'Português (Brasil)',
+      'footer.switchEn': 'Inglês (English)',
+
+      // Toasts / Avisos
+      'toast.ready': 'Pronto!',
+      'toast.slotCleared': 'Espaço #{n} limpo',
+      'toast.positionsSwapped': 'Posições #{a} e #{b} trocadas!',
+      'toast.noValidImage': 'Nenhuma imagem válida encontrada.',
+      'toast.cannotOpenImages': 'Não foi possível abrir as imagens selecionadas.',
+      'toast.loadedSingle': '1 capa carregada com sucesso!',
+      'toast.loadedMultiple': '{n} capas carregadas com sucesso!',
+      'toast.coverUpdated': 'Capa #{n} atualizada!',
+      'toast.loadError': 'Erro ao carregar essa imagem.',
+      'toast.shuffleMin': 'Adicione pelo menos 2 capas para embaralhar.',
+      'toast.shuffled': 'Ordem das capas embaralhada!',
+      'toast.alreadyEmpty': 'A grade já está vazia.',
+      'toast.allCleared': 'Todas as 10 capas foram removidas.',
+      'toast.titleApplied': 'Título aplicado!',
+      'toast.downloadIncompleteNote': ' — {filled}/10 capas',
+      'toast.downloaded': 'Thumb {format} baixada{size}{warn}!',
+      'toast.exportError': 'Erro ao gerar o arquivo. Tente novamente.',
+    },
+
+    en: {
+      'meta.title': 'zERO Thumb Maker — 1280×720 Builder',
+
+      // Header
+      'header.subtitle': 'Automatic 5×2 grid • Exact 1280×720 output',
+      'header.coversCount': '{count} / 10 covers',
+      'header.themeToLight': 'Switch to light mode',
+      'header.themeToDark': 'Switch to dark mode',
+
+      // Section 1: Live Preview & Download
+      'preview.title': 'Live Preview (1280×720)',
+      'preview.hintNormal': 'Tap a slot to upload or drag 10 photos here',
+      'preview.hintSwap': 'Swap Mode active: tap two covers in the preview or below',
+      'preview.dragDrop': 'Drop your covers here to fill the grid',
+      'preview.emptySlotCanvas': '+ Cover',
+      'preview.downloadPng': 'Download PNG Thumb (1280×720)',
+      'preview.downloadJpg': 'Download JPG (Light < 2MB)',
+
+      // Section 2: Batch Upload & Center Banner Title
+      'upload.title': '1. Upload Covers',
+      'upload.formats': 'JPG, PNG, WEBP',
+      'upload.batchBtn': 'Select up to 10 covers at once',
+      'upload.help': 'Images auto-fit without distortion. On desktop, you can also drag all 10 photos directly onto the preview.',
+      'upload.shuffle': 'Shuffle',
+      'upload.clearAll': 'Clear all',
+
+      'banner.title': '2. Center Banner Title',
+      'banner.autoFit': 'Auto-fit active',
+      'banner.placeholder': 'Enter thumbnail title...',
+      'banner.presetsLabel': 'zERO channel quick presets:',
+
+      // Section 3: Manage 10 Slots
+      'slots.title': '3. Manage the 10 Slots',
+      'slots.descNormal': 'Tap any square to choose or replace just that cover.',
+      'slots.descSwapPickFirst': 'Tap the 1st cover and then the 2nd cover to swap their positions.',
+      'slots.descSwapPickSecond': 'Now tap the destination slot to swap with cover #{n}.',
+      'slots.swapBtn': 'Swap position',
+      'slots.swapActive': 'Swap Mode: ON',
+      'slots.swapWith': 'Swap #{n} with...',
+      'slots.coverAlt': 'Cover #{n}',
+      'slots.removeTitle': 'Remove cover #{n}',
+      'slots.emptyLabel': 'Cover',
+
+      // Section 4: Fine Tuning
+      'fine.title': '4. Fine Tuning',
+      'fine.subtitle': 'Font, banner height, dividers, theme, and 12:00 badge',
+      'fine.fontLabel': 'Title Font',
+      'fine.fontAnton': 'Anton (Default Condensed)',
+      'fine.bannerThemeLabel': 'Center Banner Theme',
+      'fine.themeWhite': 'White + Black',
+      'fine.themeBlack': 'Black + White',
+      'fine.fontSize': 'Font size',
+      'fine.bannerHeight': 'Banner height',
+      'fine.divider': 'Black divider',
+      'fine.ytBadgeTitle': 'Simulate YouTube duration badge (12:00)',
+      'fine.ytBadgeDesc': 'Visual guide only in preview to check cover #10 (never included in downloaded image).',
+
+      // Footer
+      'footer.tagline': 'zERO Thumb Maker • 100% local browser processing',
+      'footer.langLabel': 'Language:',
+      'footer.switchPt': 'Portuguese (PT-BR)',
+      'footer.switchEn': 'English (EN)',
+
+      // Toasts / Notices
+      'toast.ready': 'Ready!',
+      'toast.slotCleared': 'Slot #{n} cleared',
+      'toast.positionsSwapped': 'Positions #{a} and #{b} swapped!',
+      'toast.noValidImage': 'No valid image found.',
+      'toast.cannotOpenImages': 'Could not open the selected images.',
+      'toast.loadedSingle': '1 cover uploaded successfully!',
+      'toast.loadedMultiple': '{n} covers uploaded successfully!',
+      'toast.coverUpdated': 'Cover #{n} updated!',
+      'toast.loadError': 'Error loading this image.',
+      'toast.shuffleMin': 'Add at least 2 covers to shuffle.',
+      'toast.shuffled': 'Cover order shuffled!',
+      'toast.alreadyEmpty': 'The grid is already empty.',
+      'toast.allCleared': 'All 10 covers have been removed.',
+      'toast.titleApplied': 'Title applied!',
+      'toast.downloadIncompleteNote': ' — {filled}/10 covers',
+      'toast.downloaded': '{format} thumb downloaded{size}{warn}!',
+      'toast.exportError': 'Error generating file. Please try again.',
+    },
+  };
+
+  function detectInitialLang() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === 'pt' || saved === 'en') {
+        return saved;
+      }
+    } catch (_) {
+      // Ignora bloqueio de localStorage em modo restrito
+    }
+
+    const browserLang = (navigator.language || navigator.userLanguage || '').toLowerCase();
+    return browserLang.startsWith('pt') ? 'pt' : 'en';
+  }
+
+  let currentLang = detectInitialLang();
+  const listeners = [];
+
+  /**
+   * Traduz uma chave com interpolação opcional de variáveis {chave}
+   */
+  function t(key, params = {}) {
+    const dict = translations[currentLang] || translations.pt;
+    let str = dict[key] !== undefined ? dict[key] : (translations.pt[key] || key);
+
+    if (params && typeof params === 'object') {
+      Object.keys(params).forEach((paramKey) => {
+        str = str.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), String(params[paramKey]));
+      });
+    }
+    return str;
+  }
+
+  /**
+   * Atualiza todos os elementos estáticos marcados com data-i18n*
+   */
+  function applyTranslations() {
+    document.documentElement.lang = currentLang === 'pt' ? 'pt-BR' : 'en';
+    document.title = t('meta.title');
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const key = el.getAttribute('data-i18n');
+      if (key) el.textContent = t(key);
+    });
+
+    document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-placeholder');
+      if (key) el.setAttribute('placeholder', t(key));
+    });
+
+    document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-title');
+      if (key) el.setAttribute('title', t(key));
+    });
+
+    document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => {
+      const key = el.getAttribute('data-i18n-aria-label');
+      if (key) el.setAttribute('aria-label', t(key));
+    });
+
+    updateLangButtonsUI();
+  }
+
+  function updateLangButtonsUI() {
+    const ptBtn = document.getElementById('langPtBtn');
+    const enBtn = document.getElementById('langEnBtn');
+    if (!ptBtn || !enBtn) return;
+
+    const activeClass =
+      'px-2.5 py-1 rounded-md text-xs font-bold bg-white text-zinc-900 shadow-sm dark:bg-[#252534] dark:text-white transition-all';
+    const inactiveClass =
+      'px-2.5 py-1 rounded-md text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200 transition-all';
+
+    const isPt = currentLang === 'pt';
+    ptBtn.className = isPt ? activeClass : inactiveClass;
+    enBtn.className = !isPt ? activeClass : inactiveClass;
+    ptBtn.setAttribute('aria-pressed', String(isPt));
+    enBtn.setAttribute('aria-pressed', String(!isPt));
+  }
+
+  function setLang(lang) {
+    if (lang !== 'pt' && lang !== 'en') return;
+    currentLang = lang;
+    try {
+      localStorage.setItem(STORAGE_KEY, lang);
+    } catch (_) {
+      // Ignora bloqueio de localStorage
+    }
+    applyTranslations();
+    listeners.forEach((fn) => {
+      try {
+        fn(currentLang);
+      } catch (err) {
+        console.error('Erro em listener de idioma:', err);
+      }
+    });
+  }
+
+  function getLang() {
+    return currentLang;
+  }
+
+  function onChange(fn) {
+    if (typeof fn === 'function') {
+      listeners.push(fn);
+    }
+  }
+
+  function bindFooterButtons() {
+    const ptBtn = document.getElementById('langPtBtn');
+    const enBtn = document.getElementById('langEnBtn');
+
+    if (ptBtn) {
+      ptBtn.addEventListener('click', () => setLang('pt'));
+    }
+    if (enBtn) {
+      enBtn.addEventListener('click', () => setLang('en'));
+    }
+  }
+
+  // Expõe função global t('chave') e controlador i18n
+  window.t = t;
+  window.zeroI18n = {
+    t,
+    getLang,
+    setLang,
+    applyTranslations,
+    onChange,
+    init() {
+      bindFooterButtons();
+      applyTranslations();
+    },
+  };
+})();
