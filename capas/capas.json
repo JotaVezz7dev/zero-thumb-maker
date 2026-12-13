@@ -1,0 +1,404 @@
+[
+  {
+    "id": "natal-christmas-kids-funk",
+    "name": "CHRISTMAS KIDS FUNK",
+    "category": "Natal",
+    "file": "./capas/natal/christmas-kids-funk.webp"
+  },
+  {
+    "id": "natal-clima-natalino",
+    "name": "CLIMA NATALINO",
+    "category": "Natal",
+    "file": "./capas/natal/clima-natalino.webp"
+  },
+  {
+    "id": "natal-jingle-bells-funk",
+    "name": "JINGLE BELLS FUNK",
+    "category": "Natal",
+    "file": "./capas/natal/jingle-bells-funk.webp"
+  },
+  {
+    "id": "natal-last-christmas-funk",
+    "name": "LAST CHRISTMAS FUNK",
+    "category": "Natal",
+    "file": "./capas/natal/last-christmas-funk.webp"
+  },
+  {
+    "id": "natal-ritmo-natalino",
+    "name": "RITMO NATALINO",
+    "category": "Natal",
+    "file": "./capas/natal/ritmo-natalino.webp"
+  },
+  {
+    "id": "natal-sinos-de-natal",
+    "name": "SINOS DE NATAL",
+    "category": "Natal",
+    "file": "./capas/natal/sinos-de-natal.webp"
+  },
+  {
+    "id": "natal-sinos-de-natal-jumpstyle",
+    "name": "SINOS DE NATAL JUMPSTYLE",
+    "category": "Natal",
+    "file": "./capas/natal/sinos-de-natal-jumpstyle.webp"
+  },
+  {
+    "id": "viral-acelerada",
+    "name": "ACELERADA",
+    "category": "Viral",
+    "file": "./capas/viral/acelerada.webp"
+  },
+  {
+    "id": "viral-acido-3",
+    "name": "ACIDO 3",
+    "category": "Viral",
+    "file": "./capas/viral/acido-3.webp"
+  },
+  {
+    "id": "viral-anime-titties",
+    "name": "ANIME TITTIES",
+    "category": "Viral",
+    "file": "./capas/viral/anime-titties.webp"
+  },
+  {
+    "id": "viral-big-win",
+    "name": "BIG WIN",
+    "category": "Viral",
+    "file": "./capas/viral/big-win.webp"
+  },
+  {
+    "id": "viral-clima-lindo",
+    "name": "CLIMA LINDO",
+    "category": "Viral",
+    "file": "./capas/viral/clima-lindo.webp"
+  },
+  {
+    "id": "viral-danca-do-verao",
+    "name": "DANÇA DO VERAO",
+    "category": "Viral",
+    "file": "./capas/viral/danca-do-verao.webp"
+  },
+  {
+    "id": "viral-dia-de-fiesta",
+    "name": "DIA DE FIESTA",
+    "category": "Viral",
+    "file": "./capas/viral/dia-de-fiesta.webp"
+  },
+  {
+    "id": "viral-dia-delicia",
+    "name": "DIA DELICIA",
+    "category": "Viral",
+    "file": "./capas/viral/dia-delicia.webp"
+  },
+  {
+    "id": "viral-from-the-start",
+    "name": "FROM THE START",
+    "category": "Viral",
+    "file": "./capas/viral/from-the-start.webp"
+  },
+  {
+    "id": "viral-funk-abnormal",
+    "name": "FUNK ABNORMAL",
+    "category": "Viral",
+    "file": "./capas/viral/funk-abnormal.webp"
+  },
+  {
+    "id": "viral-funk-de-beleza",
+    "name": "FUNK DE BELEZA",
+    "category": "Viral",
+    "file": "./capas/viral/funk-de-beleza.webp"
+  },
+  {
+    "id": "viral-funk-do-bounce",
+    "name": "FUNK DO BOUNCE",
+    "category": "Viral",
+    "file": "./capas/viral/funk-do-bounce.webp"
+  },
+  {
+    "id": "viral-funk-sigilo",
+    "name": "FUNK SIGILO",
+    "category": "Viral",
+    "file": "./capas/viral/funk-sigilo.webp"
+  },
+  {
+    "id": "viral-grok",
+    "name": "GROK",
+    "category": "Viral",
+    "file": "./capas/viral/grok.webp"
+  },
+  {
+    "id": "viral-h3n7ai-h4ven",
+    "name": "H3N7AI H4VEN",
+    "category": "Viral",
+    "file": "./capas/viral/h3n7ai-h4ven.webp"
+  },
+  {
+    "id": "viral-haha",
+    "name": "HAHA",
+    "category": "Viral",
+    "file": "./capas/viral/haha.webp"
+  },
+  {
+    "id": "viral-heavenly-jumpstyle",
+    "name": "HEAVENLY JUMPSTYLE",
+    "category": "Viral",
+    "file": "./capas/viral/heavenly-jumpstyle.webp"
+  },
+  {
+    "id": "viral-its-play-time-funk",
+    "name": "ITS PLAY TIME FUNK",
+    "category": "Viral",
+    "file": "./capas/viral/its-play-time-funk.webp"
+  },
+  {
+    "id": "viral-loucura-letal",
+    "name": "LOUCURA LETAL",
+    "category": "Viral",
+    "file": "./capas/viral/loucura-letal.webp"
+  },
+  {
+    "id": "viral-lua-na-praca",
+    "name": "LUA NA PRACA",
+    "category": "Viral",
+    "file": "./capas/viral/lua-na-praca.webp"
+  },
+  {
+    "id": "viral-luna-bala",
+    "name": "LUNA BALA",
+    "category": "Viral",
+    "file": "./capas/viral/luna-bala.webp"
+  },
+  {
+    "id": "viral-luz-roja",
+    "name": "LUZ ROJA",
+    "category": "Viral",
+    "file": "./capas/viral/luz-roja.webp"
+  },
+  {
+    "id": "viral-mande-mande",
+    "name": "MANDE MANDE",
+    "category": "Viral",
+    "file": "./capas/viral/mande-mande.webp"
+  },
+  {
+    "id": "viral-matadora",
+    "name": "MATADORA",
+    "category": "Viral",
+    "file": "./capas/viral/matadora.webp"
+  },
+  {
+    "id": "viral-mente-ma",
+    "name": "MENTE MA",
+    "category": "Viral",
+    "file": "./capas/viral/mente-ma.webp"
+  },
+  {
+    "id": "viral-montagem-alquimia",
+    "name": "MONTAGEM ALQUIMIA",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-alquimia.webp"
+  },
+  {
+    "id": "viral-montagem-bailao",
+    "name": "MONTAGEM BAILAO",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-bailao.webp"
+  },
+  {
+    "id": "viral-montagem-bandido",
+    "name": "MONTAGEM BANDIDO",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-bandido.webp"
+  },
+  {
+    "id": "viral-montagem-batchi",
+    "name": "MONTAGEM BATCHI",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-batchi.webp"
+  },
+  {
+    "id": "viral-montagem-coma",
+    "name": "MONTAGEM COMA",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-coma.webp"
+  },
+  {
+    "id": "viral-montagem-direcao",
+    "name": "MONTAGEM DIRECAO",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-direcao.webp"
+  },
+  {
+    "id": "viral-montagem-hikari",
+    "name": "MONTAGEM HIKARI",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-hikari.webp"
+  },
+  {
+    "id": "viral-montagem-ladrao",
+    "name": "MONTAGEM LADRAO",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-ladrao.webp"
+  },
+  {
+    "id": "viral-montagem-miau",
+    "name": "MONTAGEM MIAU",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-miau.webp"
+  },
+  {
+    "id": "viral-montagem-mysterious-game",
+    "name": "MONTAGEM MYSTERIOUS GAME",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-mysterious-game.webp"
+  },
+  {
+    "id": "viral-montagem-nevoa",
+    "name": "MONTAGEM NEVOA",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-nevoa.webp"
+  },
+  {
+    "id": "viral-montagem-perigosa",
+    "name": "MONTAGEM PERIGOSA",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-perigosa.webp"
+  },
+  {
+    "id": "viral-montagem-rebola",
+    "name": "MONTAGEM REBOLA",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-rebola.webp"
+  },
+  {
+    "id": "viral-montagem-royal",
+    "name": "MONTAGEM ROYAL",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-royal.webp"
+  },
+  {
+    "id": "viral-montagem-rugada",
+    "name": "MONTAGEM RUGADA",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-rugada.webp"
+  },
+  {
+    "id": "viral-montagem-supersonic",
+    "name": "MONTAGEM SUPERSONIC",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-supersonic.webp"
+  },
+  {
+    "id": "viral-montagem-tomada",
+    "name": "MONTAGEM TOMADA",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-tomada.webp"
+  },
+  {
+    "id": "viral-montagem-xonada",
+    "name": "MONTAGEM XONADA",
+    "category": "Viral",
+    "file": "./capas/viral/montagem-xonada.webp"
+  },
+  {
+    "id": "viral-nada-nada",
+    "name": "NADA NADA",
+    "category": "Viral",
+    "file": "./capas/viral/nada-nada.webp"
+  },
+  {
+    "id": "viral-no-batidao",
+    "name": "NO BATIDAO",
+    "category": "Viral",
+    "file": "./capas/viral/no-batidao.webp"
+  },
+  {
+    "id": "viral-no-era-amor",
+    "name": "NO ERA AMOR",
+    "category": "Viral",
+    "file": "./capas/viral/no-era-amor.webp"
+  },
+  {
+    "id": "viral-nunca-muda",
+    "name": "NUNCA MUDA",
+    "category": "Viral",
+    "file": "./capas/viral/nunca-muda.webp"
+  },
+  {
+    "id": "viral-passo-bem-solto",
+    "name": "PASSO BEM SOLTO",
+    "category": "Viral",
+    "file": "./capas/viral/passo-bem-solto.webp"
+  },
+  {
+    "id": "viral-raya",
+    "name": "RAYA",
+    "category": "Viral",
+    "file": "./capas/viral/raya.webp"
+  },
+  {
+    "id": "viral-reinado",
+    "name": "REINADO",
+    "category": "Viral",
+    "file": "./capas/viral/reinado.webp"
+  },
+  {
+    "id": "viral-sem-nada",
+    "name": "SEM NADA",
+    "category": "Viral",
+    "file": "./capas/viral/sem-nada.webp"
+  },
+  {
+    "id": "viral-sendo-sendo",
+    "name": "SENDO SENDO",
+    "category": "Viral",
+    "file": "./capas/viral/sendo-sendo.webp"
+  },
+  {
+    "id": "viral-tiki-tiki",
+    "name": "TIKI TIKI",
+    "category": "Viral",
+    "file": "./capas/viral/tiki-tiki.webp"
+  },
+  {
+    "id": "viral-tuca-donka",
+    "name": "TUCA DONKA",
+    "category": "Viral",
+    "file": "./capas/viral/tuca-donka.webp"
+  },
+  {
+    "id": "viral-vai-no-vapor",
+    "name": "VAI NO VAPOR",
+    "category": "Viral",
+    "file": "./capas/viral/vai-no-vapor.webp"
+  },
+  {
+    "id": "viral-vai-vai-trair",
+    "name": "VAI VAI TRAIR",
+    "category": "Viral",
+    "file": "./capas/viral/vai-vai-trair.webp"
+  },
+  {
+    "id": "viral-velocity",
+    "name": "VELOCITY",
+    "category": "Viral",
+    "file": "./capas/viral/velocity.webp"
+  },
+  {
+    "id": "viral-vem-no-pique",
+    "name": "VEM NO PIQUE",
+    "category": "Viral",
+    "file": "./capas/viral/vem-no-pique.webp"
+  },
+  {
+    "id": "viral-wa-wa-wa-funk",
+    "name": "WA WA WA FUNK",
+    "category": "Viral",
+    "file": "./capas/viral/wa-wa-wa-funk.webp"
+  },
+  {
+    "id": "viral-x-cool",
+    "name": "X COOL",
+    "category": "Viral",
+    "file": "./capas/viral/x-cool.webp"
+  }
+]

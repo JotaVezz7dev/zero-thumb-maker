@@ -12,7 +12,7 @@
     typeof window.t === 'function' ? window.t(key, params) : key;
 
   const state = {
-    // Cada slot guarda { img: HTMLImageElement, src: string, name: string } ou null
+    // Cada slot guarda { img: HTMLImageElement, src: string, name: string, libraryId?: string|null, source?: string } ou null
     slots: Array(TOTAL_SLOTS).fill(null),
     title: 'TOP 10 CHRISTMAS PHONK/FUNK 2026',
     fontFamily: 'Anton',
@@ -26,6 +26,8 @@
     pendingSingleSlot: null,
     uiTheme: 'dark',      // 'dark' (padrão inicial) | 'light'
   };
+
+  const slotChangeListeners = [];
 
   // =========================================================
   // 2. REFERÊNCIAS DE ELEMENTOS DO DOM
@@ -189,13 +191,79 @@
       const objectUrl = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        resolve({ img, src: objectUrl, name: file.name });
+        resolve({
+          img,
+          src: objectUrl,
+          name: file.name,
+          libraryId: null,
+          source: 'upload',
+        });
       };
       img.onerror = () => {
         URL.revokeObjectURL(objectUrl);
         reject(new Error('Image read error'));
       };
       img.src = objectUrl;
+    });
+  }
+
+  /** Carrega uma imagem por URL relativa com crossOrigin="anonymous" para exportação segura do Canvas */
+  function loadImageFromUrl(url, { name = '', libraryId = null } = {}) {
+    return new Promise((resolve, reject) => {
+      if (!url) {
+        reject(new Error('Invalid URL'));
+        return;
+      }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        resolve({
+          img,
+          src: url,
+          name: name || url,
+          libraryId: libraryId || null,
+          source: libraryId ? 'library' : 'url',
+        });
+      };
+      img.onerror = () => {
+        reject(new Error('Image URL load error'));
+      };
+      img.src = url;
+    });
+  }
+
+  /** Retorna um snapshot seguro e imutável dos 10 slots para módulos externos (ex.: library.js) */
+  function getSlotsSnapshot() {
+    return state.slots.map((slot, index) =>
+      slot
+        ? {
+            index,
+            occupied: true,
+            name: slot.name || '',
+            src: slot.src || '',
+            libraryId: slot.libraryId || null,
+            source: slot.source || 'upload',
+          }
+        : {
+            index,
+            occupied: false,
+            name: '',
+            src: '',
+            libraryId: null,
+            source: null,
+          }
+    );
+  }
+
+  /** Notifica ouvintes (como a Biblioteca de Capas) sempre que a grade 0..9 mudar */
+  function notifySlotsChanged() {
+    const snapshot = getSlotsSnapshot();
+    slotChangeListeners.forEach((fn) => {
+      try {
+        fn(snapshot);
+      } catch (err) {
+        console.error('Erro em listener de mudança da grade:', err);
+      }
     });
   }
 
@@ -411,6 +479,7 @@
 
     renderSlotsGrid();
     renderCanvas(false);
+    notifySlotsChanged();
   }
 
   function renderSlotsGrid() {
@@ -453,6 +522,9 @@
             e.stopPropagation();
             revokeSlotUrl(state.slots[i]);
             state.slots[i] = null;
+            if (state.swapSourceIndex === i) {
+              state.swapSourceIndex = null;
+            }
             updateCountersAndUI();
             showToast(translate('toast.slotCleared', { n: i + 1 }));
           });
@@ -872,7 +944,185 @@
   downloadJpgBtn.addEventListener('click', () => exportThumbnail('jpg'));
 
   // =========================================================
-  // 10. INICIALIZAÇÃO (I18N, TEMA, CONTADORES E FONTES)
+  // 10. PONTE CONTROLADA PARA A BIBLIOTECA DE CAPAS (library.js)
+  // =========================================================
+
+  function findSlotByLibraryId(libraryId) {
+    if (!libraryId) return -1;
+    return state.slots.findIndex((slot) => slot && slot.libraryId === libraryId);
+  }
+
+  async function addLibraryCover(item, options = {}) {
+    const silent = Boolean(options.silent);
+    if (!item || !item.file) {
+      return { ok: false, reason: 'invalid_item', slotIndex: -1 };
+    }
+
+    const existingIdx = findSlotByLibraryId(item.id);
+    if (existingIdx !== -1) {
+      return { ok: false, reason: 'already_selected', slotIndex: existingIdx };
+    }
+
+    const initialEmptyIdx = state.slots.findIndex((slot) => !slot);
+    if (initialEmptyIdx === -1) {
+      if (!silent) {
+        showToast(translate('toast.gridFull'));
+      }
+      return { ok: false, reason: 'grid_full', slotIndex: -1 };
+    }
+
+    let loadedSlot;
+    try {
+      loadedSlot = await loadImageFromUrl(item.file, {
+        name: item.name || '',
+        libraryId: item.id || null,
+      });
+    } catch (_) {
+      if (!silent) {
+        showToast(translate('toast.loadError'));
+      }
+      return { ok: false, reason: 'load_error', slotIndex: -1 };
+    }
+
+    // Revalida após o carregamento assíncrono para evitar condição de corrida
+    const afterLoadExisting = findSlotByLibraryId(item.id);
+    if (afterLoadExisting !== -1) {
+      return { ok: false, reason: 'already_selected', slotIndex: afterLoadExisting };
+    }
+
+    const targetEmptyIdx = state.slots.findIndex((slot) => !slot);
+    if (targetEmptyIdx === -1) {
+      if (!silent) {
+        showToast(translate('toast.gridFull'));
+      }
+      return { ok: false, reason: 'grid_full', slotIndex: -1 };
+    }
+
+    state.slots[targetEmptyIdx] = loadedSlot;
+    updateCountersAndUI();
+
+    if (!silent) {
+      showToast(translate('toast.libraryAddedSlot', { n: targetEmptyIdx + 1 }));
+    }
+
+    return { ok: true, slotIndex: targetEmptyIdx };
+  }
+
+  async function fillEmptyWithLibraryCovers(items = []) {
+    const emptyCount = state.slots.filter((slot) => !slot).length;
+    if (emptyCount === 0) {
+      return { ok: false, reason: 'grid_full', added: 0 };
+    }
+
+    const candidates = [];
+    const seenIds = new Set(
+      state.slots.filter((s) => s && s.libraryId).map((s) => s.libraryId)
+    );
+
+    for (const item of items) {
+      if (!item || !item.file) continue;
+      if (item.id && seenIds.has(item.id)) continue;
+      if (item.id) seenIds.add(item.id);
+      candidates.push(item);
+      if (candidates.length >= emptyCount) break;
+    }
+
+    if (candidates.length === 0) {
+      return { ok: false, reason: 'no_candidates', added: 0 };
+    }
+
+    const results = await Promise.allSettled(
+      candidates.map((item) =>
+        loadImageFromUrl(item.file, {
+          name: item.name || '',
+          libraryId: item.id || null,
+        })
+      )
+    );
+
+    let added = 0;
+    for (const res of results) {
+      if (res.status !== 'fulfilled' || !res.value) continue;
+      const loadedSlot = res.value;
+
+      if (loadedSlot.libraryId && findSlotByLibraryId(loadedSlot.libraryId) !== -1) {
+        continue;
+      }
+
+      const emptyIdx = state.slots.findIndex((slot) => !slot);
+      if (emptyIdx === -1) break;
+
+      state.slots[emptyIdx] = loadedSlot;
+      added++;
+    }
+
+    if (added > 0) {
+      updateCountersAndUI();
+      return { ok: true, added };
+    }
+
+    return { ok: false, reason: 'load_error', added: 0 };
+  }
+
+  function removeCoverByLibraryId(libraryId, options = {}) {
+    const silent = Boolean(options.silent);
+    if (!libraryId) {
+      return { ok: false, slotIndex: -1 };
+    }
+
+    let firstRemovedIndex = -1;
+    for (let i = 0; i < TOTAL_SLOTS; i++) {
+      const slot = state.slots[i];
+      if (slot && slot.libraryId === libraryId) {
+        revokeSlotUrl(slot);
+        state.slots[i] = null;
+        if (state.swapSourceIndex === i) {
+          state.swapSourceIndex = null;
+        }
+        if (firstRemovedIndex === -1) {
+          firstRemovedIndex = i;
+        }
+      }
+    }
+
+    if (firstRemovedIndex === -1) {
+      return { ok: false, slotIndex: -1 };
+    }
+
+    updateCountersAndUI();
+
+    if (!silent) {
+      showToast(translate('toast.libraryRemovedSlot', { n: firstRemovedIndex + 1 }));
+    }
+
+    return { ok: true, slotIndex: firstRemovedIndex };
+  }
+
+  function onSlotsChange(listener) {
+    if (typeof listener !== 'function') return () => {};
+    slotChangeListeners.push(listener);
+    return () => {
+      const idx = slotChangeListeners.indexOf(listener);
+      if (idx !== -1) {
+        slotChangeListeners.splice(idx, 1);
+      }
+    };
+  }
+
+  window.ZeroThumbApp = {
+    getTotalSlots: () => TOTAL_SLOTS,
+    getSlotsSnapshot,
+    getEmptySlotsCount: () => state.slots.filter((slot) => !slot).length,
+    findSlotByLibraryId,
+    addLibraryCover,
+    fillEmptyWithLibraryCovers,
+    removeCoverByLibraryId,
+    onSlotsChange,
+    showToast,
+  };
+
+  // =========================================================
+  // 11. INICIALIZAÇÃO (I18N, TEMA, CONTADORES E FONTES)
   // =========================================================
   if (window.zeroI18n) {
     window.zeroI18n.init();

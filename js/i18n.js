@@ -20,13 +20,36 @@
       'preview.downloadPng': 'Baixar Thumb PNG (1280×720)',
       'preview.downloadJpg': 'Baixar JPG (Leve < 2MB)',
 
-      // Seção 2: Upload em Lote e Título Central
+      // Seção 2: Upload em Lote, Biblioteca de Capas e Título Central
       'upload.title': '1. Carregar Capas',
       'upload.formats': 'JPG, PNG, WEBP',
+      'upload.tabDevice': 'Upload do Dispositivo',
+      'upload.tabLibrary': 'Biblioteca de Capas',
       'upload.batchBtn': 'Selecionar até 10 capas de uma vez',
       'upload.help': 'As imagens se ajustam automaticamente sem distorcer. No PC, você também pode arrastar as 10 fotos direto para cima do preview.',
       'upload.shuffle': 'Embaralhar',
       'upload.clearAll': 'Limpar todas',
+
+      // Biblioteca de Capas (Fase 2)
+      'library.availableCountAria': '{count} capas disponíveis na biblioteca',
+      'library.searchPlaceholder': 'Buscar Phonk pelo nome...',
+      'library.searchAria': 'Buscar capa de Phonk pelo nome',
+      'library.clearSearchAria': 'Limpar busca',
+      'library.fillEmpty': 'Completar vazios',
+      'library.fillEmptyTitle': 'Preencher espaços vazios com capas aleatórias deste filtro',
+      'library.categoriesAria': 'Filtrar capas por categoria',
+      'library.categoryAll': 'Todas',
+      'library.categoryGeneral': 'Geral',
+      'library.cardAddAria': 'Adicionar capa {name} na grade',
+      'library.cardRemoveAria': 'Remover capa {name} do espaço #{n}',
+      'library.slotBadgeTitle': 'Selecionada no espaço #{n} (toque para remover)',
+      'library.loading': 'Carregando biblioteca de capas...',
+      'library.errorTitle': 'Não foi possível carregar o catálogo de capas.',
+      'library.errorHint': 'Verifique sua conexão ou abra o projeto via servidor local (HTTP/HTTPS).',
+      'library.retryBtn': 'Tentar novamente',
+      'library.emptyCatalog': 'Nenhuma capa cadastrada na biblioteca ainda.',
+      'library.emptySearch': 'Nenhuma capa encontrada para a busca ou categoria atual.',
+      'library.resetFiltersBtn': 'Limpar filtros',
 
       'banner.title': '2. Título da Faixa Central',
       'banner.autoFit': 'Auto-ajuste ativo',
@@ -83,6 +106,12 @@
       'toast.downloadIncompleteNote': ' — {filled}/10 capas',
       'toast.downloaded': 'Thumb {format} baixada{size}{warn}!',
       'toast.exportError': 'Erro ao gerar o arquivo. Tente novamente.',
+      'toast.libraryAddedSlot': 'Capa adicionada no espaço #{n}!',
+      'toast.libraryRemovedSlot': 'Capa removida do espaço #{n}',
+      'toast.gridFull': 'Os 10 espaços já estão cheios! Remova uma capa antes.',
+      'toast.noAvailableToFill': 'Não há capas novas neste filtro para completar os espaços vazios.',
+      'toast.libraryFilledSingle': '1 capa adicionada da biblioteca!',
+      'toast.libraryFilledMultiple': '{n} capas adicionadas da biblioteca!',
     },
 
     en: {
@@ -103,13 +132,36 @@
       'preview.downloadPng': 'Download PNG Thumb (1280×720)',
       'preview.downloadJpg': 'Download JPG (Light < 2MB)',
 
-      // Section 2: Batch Upload & Center Banner Title
+      // Section 2: Batch Upload, Cover Library & Center Banner Title
       'upload.title': '1. Upload Covers',
       'upload.formats': 'JPG, PNG, WEBP',
+      'upload.tabDevice': 'Device Upload',
+      'upload.tabLibrary': 'Cover Library',
       'upload.batchBtn': 'Select up to 10 covers at once',
       'upload.help': 'Images auto-fit without distortion. On desktop, you can also drag all 10 photos directly onto the preview.',
       'upload.shuffle': 'Shuffle',
       'upload.clearAll': 'Clear all',
+
+      // Cover Library (Phase 2)
+      'library.availableCountAria': '{count} covers available in library',
+      'library.searchPlaceholder': 'Search Phonk by name...',
+      'library.searchAria': 'Search Phonk cover by name',
+      'library.clearSearchAria': 'Clear search',
+      'library.fillEmpty': 'Fill empty',
+      'library.fillEmptyTitle': 'Fill empty slots with random covers from current filter',
+      'library.categoriesAria': 'Filter covers by category',
+      'library.categoryAll': 'All',
+      'library.categoryGeneral': 'General',
+      'library.cardAddAria': 'Add cover {name} to grid',
+      'library.cardRemoveAria': 'Remove cover {name} from slot #{n}',
+      'library.slotBadgeTitle': 'Selected in slot #{n} (tap to remove)',
+      'library.loading': 'Loading cover library...',
+      'library.errorTitle': 'Could not load the cover catalog.',
+      'library.errorHint': 'Check your connection or open the project via a local server (HTTP/HTTPS).',
+      'library.retryBtn': 'Try again',
+      'library.emptyCatalog': 'No covers registered in the library yet.',
+      'library.emptySearch': 'No covers match the current search or category.',
+      'library.resetFiltersBtn': 'Clear filters',
 
       'banner.title': '2. Center Banner Title',
       'banner.autoFit': 'Auto-fit active',
@@ -166,6 +218,12 @@
       'toast.downloadIncompleteNote': ' — {filled}/10 covers',
       'toast.downloaded': '{format} thumb downloaded{size}{warn}!',
       'toast.exportError': 'Error generating file. Please try again.',
+      'toast.libraryAddedSlot': 'Cover added to slot #{n}!',
+      'toast.libraryRemovedSlot': 'Cover removed from slot #{n}',
+      'toast.gridFull': 'All 10 slots are already full! Remove a cover first.',
+      'toast.noAvailableToFill': 'No new covers in this filter to fill the empty slots.',
+      'toast.libraryFilledSingle': '1 cover added from library!',
+      'toast.libraryFilledMultiple': '{n} covers added from library!',
     },
   };
 

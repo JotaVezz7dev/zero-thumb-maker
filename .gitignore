@@ -1,0 +1,8 @@
+# Dependências do Node.js (nunca subir ao GitHub)
+node_modules/
+npm-debug.log*
+
+# Arquivos temporários do sistema
+.DS_Store
+Thumbs.db
+Desktop.ini
