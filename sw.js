@@ -1,4 +1,4 @@
-const APP_CACHE_NAME = 'zero-thumb-pwa-v2';
+const APP_CACHE_NAME = 'zero-thumb-pwa-v3';
 const COVERS_CACHE_NAME = 'zero-thumb-covers-v1';
 const VALID_CACHES = [APP_CACHE_NAME, COVERS_CACHE_NAME];
 
@@ -8,6 +8,7 @@ const PRECACHE_ASSETS = [
   './manifest.json',
   './js/i18n.js',
   './js/app.js',
+  './js/editor.js',
   './js/library.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -67,7 +68,7 @@ function isCoverImageRequest(request, url) {
 }
 
 /**
- * Identifica HTML, JS (incluindo ./js/library.js), CSS, Manifest e JSON (incluindo ./capas/capas.json)
+ * Identifica HTML, JS (incluindo ./js/editor.js e ./js/library.js), CSS, Manifest e JSON (incluindo ./capas/capas.json)
  */
 function isNetworkFirstTarget(request, url) {
   if (request.mode === 'navigate') return true;

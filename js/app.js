@@ -11,8 +11,107 @@
   const translate = (key, params) =>
     typeof window.t === 'function' ? window.t(key, params) : key;
 
+  const DEFAULT_ADJUSTMENTS = Object.freeze({
+    brightness: 100, // 50% a 150%
+    contrast: 100,   // 50% a 150%
+    saturation: 100, // 0% a 200%
+    sharpness: 0,    // 0% a 100%
+    zoom: 1,         // 1.0x a 2.2x
+    offsetX: 0,      // -100% a 100%
+    offsetY: 0,      // -100% a 100%
+  });
+
+  function clampNumber(val, min, max, fallback) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.min(max, Math.max(min, num));
+  }
+
+  function createDefaultAdjustments() {
+    return {
+      brightness: DEFAULT_ADJUSTMENTS.brightness,
+      contrast: DEFAULT_ADJUSTMENTS.contrast,
+      saturation: DEFAULT_ADJUSTMENTS.saturation,
+      sharpness: DEFAULT_ADJUSTMENTS.sharpness,
+      zoom: DEFAULT_ADJUSTMENTS.zoom,
+      offsetX: DEFAULT_ADJUSTMENTS.offsetX,
+      offsetY: DEFAULT_ADJUSTMENTS.offsetY,
+    };
+  }
+
+  function sanitizeAdjustments(partial = {}, base = DEFAULT_ADJUSTMENTS) {
+    const src = base || DEFAULT_ADJUSTMENTS;
+    const rawZoom = partial.zoom !== undefined ? partial.zoom : src.zoom;
+    return {
+      brightness: Math.round(
+        clampNumber(
+          partial.brightness !== undefined ? partial.brightness : src.brightness,
+          50,
+          150,
+          DEFAULT_ADJUSTMENTS.brightness
+        )
+      ),
+      contrast: Math.round(
+        clampNumber(
+          partial.contrast !== undefined ? partial.contrast : src.contrast,
+          50,
+          150,
+          DEFAULT_ADJUSTMENTS.contrast
+        )
+      ),
+      saturation: Math.round(
+        clampNumber(
+          partial.saturation !== undefined ? partial.saturation : src.saturation,
+          0,
+          200,
+          DEFAULT_ADJUSTMENTS.saturation
+        )
+      ),
+      sharpness: Math.round(
+        clampNumber(
+          partial.sharpness !== undefined ? partial.sharpness : src.sharpness,
+          0,
+          100,
+          DEFAULT_ADJUSTMENTS.sharpness
+        )
+      ),
+      zoom:
+        Math.round(clampNumber(rawZoom, 1, 2.2, DEFAULT_ADJUSTMENTS.zoom) * 100) /
+        100,
+      offsetX: Math.round(
+        clampNumber(
+          partial.offsetX !== undefined ? partial.offsetX : src.offsetX,
+          -100,
+          100,
+          DEFAULT_ADJUSTMENTS.offsetX
+        )
+      ),
+      offsetY: Math.round(
+        clampNumber(
+          partial.offsetY !== undefined ? partial.offsetY : src.offsetY,
+          -100,
+          100,
+          DEFAULT_ADJUSTMENTS.offsetY
+        )
+      ),
+    };
+  }
+
+  function isDefaultAdjustments(adj) {
+    if (!adj) return true;
+    return (
+      adj.brightness === DEFAULT_ADJUSTMENTS.brightness &&
+      adj.contrast === DEFAULT_ADJUSTMENTS.contrast &&
+      adj.saturation === DEFAULT_ADJUSTMENTS.saturation &&
+      adj.sharpness === DEFAULT_ADJUSTMENTS.sharpness &&
+      Math.abs(adj.zoom - DEFAULT_ADJUSTMENTS.zoom) < 0.001 &&
+      adj.offsetX === DEFAULT_ADJUSTMENTS.offsetX &&
+      adj.offsetY === DEFAULT_ADJUSTMENTS.offsetY
+    );
+  }
+
   const state = {
-    // Cada slot guarda { img: HTMLImageElement, src: string, name: string, libraryId?: string|null, source?: string } ou null
+    // Cada slot guarda { img: HTMLImageElement, src: string, name: string, libraryId?: string|null, source?: string, adjustments: Object, _renderCache?: Object|null } ou null
     slots: Array(TOTAL_SLOTS).fill(null),
     title: 'TOP 10 CHRISTMAS PHONK/FUNK 2026',
     fontFamily: 'Anton',
@@ -24,10 +123,13 @@
     swapMode: false,
     swapSourceIndex: null,
     pendingSingleSlot: null,
+    editingSlotIndex: null,
     uiTheme: 'dark',      // 'dark' (padrão inicial) | 'light'
   };
 
   const slotChangeListeners = [];
+  let slotEditHandler = null;
+  let rafRenderId = null;
 
   // =========================================================
   // 2. REFERÊNCIAS DE ELEMENTOS DO DOM
@@ -54,6 +156,7 @@
   const presetBtns = document.querySelectorAll('.preset-btn');
 
   const slotsGrid = document.getElementById('slotsGrid');
+  const openEditorBtn = document.getElementById('openEditorBtn');
   const swapModeBtn = document.getElementById('swapModeBtn');
   const swapModeLabel = document.getElementById('swapModeLabel');
   const slotModeDesc = document.getElementById('slotModeDesc');
@@ -197,6 +300,8 @@
           name: file.name,
           libraryId: null,
           source: 'upload',
+          adjustments: createDefaultAdjustments(),
+          _renderCache: null,
         });
       };
       img.onerror = () => {
@@ -223,6 +328,8 @@
           name: name || url,
           libraryId: libraryId || null,
           source: libraryId ? 'library' : 'url',
+          adjustments: createDefaultAdjustments(),
+          _renderCache: null,
         });
       };
       img.onerror = () => {
@@ -232,27 +339,40 @@
     });
   }
 
-  /** Retorna um snapshot seguro e imutável dos 10 slots para módulos externos (ex.: library.js) */
+  /** Retorna os dados seguros de um único slot (0..9) */
+  function getSlotData(index) {
+    if (typeof index !== 'number' || index < 0 || index >= TOTAL_SLOTS) {
+      return null;
+    }
+    const slot = state.slots[index];
+    if (!slot) {
+      return {
+        index,
+        occupied: false,
+        name: '',
+        src: '',
+        libraryId: null,
+        source: null,
+        adjustments: createDefaultAdjustments(),
+        isEdited: false,
+      };
+    }
+    const adjustments = sanitizeAdjustments(slot.adjustments);
+    return {
+      index,
+      occupied: true,
+      name: slot.name || '',
+      src: slot.src || '',
+      libraryId: slot.libraryId || null,
+      source: slot.source || 'upload',
+      adjustments,
+      isEdited: !isDefaultAdjustments(adjustments),
+    };
+  }
+
+  /** Retorna um snapshot seguro e imutável dos 10 slots para módulos externos (library.js / editor.js) */
   function getSlotsSnapshot() {
-    return state.slots.map((slot, index) =>
-      slot
-        ? {
-            index,
-            occupied: true,
-            name: slot.name || '',
-            src: slot.src || '',
-            libraryId: slot.libraryId || null,
-            source: slot.source || 'upload',
-          }
-        : {
-            index,
-            occupied: false,
-            name: '',
-            src: '',
-            libraryId: null,
-            source: null,
-          }
-    );
+    return state.slots.map((_, index) => getSlotData(index));
   }
 
   /** Notifica ouvintes (como a Biblioteca de Capas) sempre que a grade 0..9 mudar */
@@ -267,9 +387,17 @@
     });
   }
 
-  /** Libera ObjectURL antiga ao substituir ou limpar um slot */
+  /** Libera ObjectURL antiga e cache offscreen ao substituir ou limpar um slot */
   function revokeSlotUrl(slot) {
-    if (slot && slot.src && slot.src.startsWith('blob:')) {
+    if (!slot) return;
+    if (slot._renderCache) {
+      if (slot._renderCache.canvas) {
+        slot._renderCache.canvas.width = 1;
+        slot._renderCache.canvas.height = 1;
+      }
+      slot._renderCache = null;
+    }
+    if (slot.src && slot.src.startsWith('blob:')) {
       try {
         URL.revokeObjectURL(slot.src);
       } catch (_) {
@@ -296,34 +424,226 @@
   }
 
   // =========================================================
-  // 5. RENDERIZAÇÃO DO CANVAS (1280x720 PIXEL A PIXEL)
+  // 5. RENDERIZAÇÃO DO CANVAS (1280x720 PIXEL A PIXEL + OFFSCREEN)
   // =========================================================
 
-  /** Desenha uma imagem simulando CSS object-fit: cover sem esticar */
-  function drawImageCover(img, dx, dy, dw, dh) {
+  /**
+   * Calcula o retângulo de corte (object-fit: cover) aplicando Zoom (1.0x–2.2x)
+   * e deslocamento X/Y (-100% a +100%) sem nunca deixar bordas vazias.
+   */
+  function computeCoverCropRect(imgW, imgH, dw, dh, adjustments) {
+    const adj = adjustments || DEFAULT_ADJUSTMENTS;
+    const srcRatio = imgW / imgH;
+    const dstRatio = dw / dh;
+
+    let baseSw = imgW;
+    let baseSh = imgH;
+
+    if (srcRatio > dstRatio) {
+      baseSw = imgH * dstRatio;
+    } else {
+      baseSh = imgW / dstRatio;
+    }
+
+    const zoom = clampNumber(adj.zoom, 1, 2.2, 1);
+    const sw = Math.min(imgW, baseSw / zoom);
+    const sh = Math.min(imgH, baseSh / zoom);
+
+    const centerSx = (imgW - sw) / 2;
+    const centerSy = (imgH - sh) / 2;
+    const maxShiftX = (imgW - sw) / 2;
+    const maxShiftY = (imgH - sh) / 2;
+
+    const normX = clampNumber(adj.offsetX, -100, 100, 0) / 100;
+    const normY = clampNumber(adj.offsetY, -100, 100, 0) / 100;
+
+    const sx = Math.max(0, Math.min(imgW - sw, centerSx - normX * maxShiftX));
+    const sy = Math.max(0, Math.min(imgH - sh, centerSy - normY * maxShiftY));
+
+    return { sx, sy, sw, sh };
+  }
+
+  /** Fallback leve de cor caso algum navegador legado não suporte ctx.filter */
+  function applyFallbackColorPixels(data, adj) {
+    const bFactor = adj.brightness / 100;
+    const cFactor = adj.contrast / 100;
+    const sFactor = adj.saturation / 100;
+
+    for (let i = 0; i < data.length; i += 4) {
+      let r = data[i] * bFactor;
+      let g = data[i + 1] * bFactor;
+      let b = data[i + 2] * bFactor;
+
+      r = (r - 128) * cFactor + 128;
+      g = (g - 128) * cFactor + 128;
+      b = (b - 128) * cFactor + 128;
+
+      const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      data[i] = luma + (r - luma) * sFactor;
+      data[i + 1] = luma + (g - luma) * sFactor;
+      data[i + 2] = luma + (b - luma) * sFactor;
+    }
+  }
+
+  /**
+   * Aplica filtro leve de nitidez (kernel de convolução 3x3 ponderado pela intensidade 0..100)
+   * exclusivamente sobre o ImageData do canvas auxiliar do slot.
+   */
+  function applySharpnessConvolution3x3(offCtx, w, h, sharpness, fallbackColorAdj) {
+    if (w <= 1 || h <= 1) return;
+    const needSharpness = sharpness > 0;
+    if (!needSharpness && !fallbackColorAdj) return;
+
+    try {
+      const imageData = offCtx.getImageData(0, 0, w, h);
+      const dst = imageData.data;
+
+      if (fallbackColorAdj) {
+        applyFallbackColorPixels(dst, fallbackColorAdj);
+      }
+
+      if (needSharpness) {
+        const src = new Uint8ClampedArray(dst);
+        const intensity = clampNumber(sharpness, 0, 100, 0) / 100;
+        // Kernel 3x3 isotrópico suave (soma exata = 1.0 para preservar luminosidade)
+        const orth = intensity * 0.45;
+        const diag = intensity * 0.12;
+        const center = 1 + 4 * orth + 4 * diag;
+        const stride = w * 4;
+
+        for (let y = 0; y < h; y++) {
+          const yAbove = (y > 0 ? y - 1 : 0) * stride;
+          const yCurr = y * stride;
+          const yBelow = (y < h - 1 ? y + 1 : h - 1) * stride;
+
+          for (let x = 0; x < w; x++) {
+            const xLeft = (x > 0 ? x - 1 : 0) * 4;
+            const xCurr = x * 4;
+            const xRight = (x < w - 1 ? x + 1 : w - 1) * 4;
+
+            const iTL = yAbove + xLeft;
+            const iTC = yAbove + xCurr;
+            const iTR = yAbove + xRight;
+            const iML = yCurr + xLeft;
+            const iMC = yCurr + xCurr;
+            const iMR = yCurr + xRight;
+            const iBL = yBelow + xLeft;
+            const iBC = yBelow + xCurr;
+            const iBR = yBelow + xRight;
+
+            dst[iMC] =
+              src[iMC] * center -
+              (src[iTC] + src[iBC] + src[iML] + src[iMR]) * orth -
+              (src[iTL] + src[iTR] + src[iBL] + src[iBR]) * diag;
+
+            dst[iMC + 1] =
+              src[iMC + 1] * center -
+              (src[iTC + 1] + src[iBC + 1] + src[iML + 1] + src[iMR + 1]) * orth -
+              (src[iTL + 1] + src[iTR + 1] + src[iBL + 1] + src[iBR + 1]) * diag;
+
+            dst[iMC + 2] =
+              src[iMC + 2] * center -
+              (src[iTC + 2] + src[iBC + 2] + src[iML + 2] + src[iMR + 2]) * orth -
+              (src[iTL + 2] + src[iTR + 2] + src[iBL + 2] + src[iBR + 2]) * diag;
+          }
+        }
+      }
+
+      offCtx.putImageData(imageData, 0, 0);
+    } catch (_) {
+      // Proteção silenciosa caso o navegador marque algum recurso local como tainted
+    }
+  }
+
+  /** Renderiza uma imagem com todos os ajustes não-destrutivos em um canvas auxiliar de dimensões dw x dh */
+  function renderAdjustedImageToCanvas(targetCanvas, img, adjustments, dw, dh) {
+    const safeW = Math.max(1, Math.round(dw));
+    const safeH = Math.max(1, Math.round(dh));
     const imgW = img.naturalWidth || img.width;
     const imgH = img.naturalHeight || img.height;
     if (!imgW || !imgH) return;
 
-    const srcRatio = imgW / imgH;
-    const dstRatio = dw / dh;
-
-    let sx = 0;
-    let sy = 0;
-    let sw = imgW;
-    let sh = imgH;
-
-    if (srcRatio > dstRatio) {
-      // Imagem mais larga que o espaço: corta laterais mantendo o centro
-      sw = imgH * dstRatio;
-      sx = (imgW - sw) / 2;
-    } else {
-      // Imagem mais alta que o espaço: corta topo/base mantendo o centro
-      sh = imgW / dstRatio;
-      sy = (imgH - sh) / 2;
+    if (targetCanvas.width !== safeW || targetCanvas.height !== safeH) {
+      targetCanvas.width = safeW;
+      targetCanvas.height = safeH;
     }
 
-    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    const offCtx = targetCanvas.getContext('2d');
+    if (!offCtx) return;
+
+    const adj = sanitizeAdjustments(adjustments);
+    const { sx, sy, sw, sh } = computeCoverCropRect(imgW, imgH, safeW, safeH, adj);
+
+    const hasColorFilter =
+      adj.brightness !== 100 || adj.contrast !== 100 || adj.saturation !== 100;
+    const supportsCtxFilter = typeof offCtx.filter === 'string';
+
+    offCtx.save();
+    if (supportsCtxFilter) {
+      offCtx.filter = 'none';
+    }
+    offCtx.clearRect(0, 0, safeW, safeH);
+    offCtx.imageSmoothingEnabled = true;
+    offCtx.imageSmoothingQuality = 'high';
+
+    if (hasColorFilter && supportsCtxFilter) {
+      offCtx.filter = `brightness(${adj.brightness}%) contrast(${adj.contrast}%) saturate(${adj.saturation}%)`;
+    }
+
+    offCtx.drawImage(img, sx, sy, sw, sh, 0, 0, safeW, safeH);
+
+    // Restaura imediatamente o filter do contexto auxiliar
+    if (supportsCtxFilter) {
+      offCtx.filter = 'none';
+    }
+    offCtx.restore();
+
+    const fallbackColor = hasColorFilter && !supportsCtxFilter ? adj : null;
+    if (adj.sharpness > 0 || fallbackColor) {
+      applySharpnessConvolution3x3(offCtx, safeW, safeH, adj.sharpness, fallbackColor);
+    }
+  }
+
+  /** Obtém (com cache inteligente por slot) o canvas offscreen renderizado nas dimensões exatas do slot */
+  function getRenderedSlotOffscreenCanvas(slot, dw, dh) {
+    const safeW = Math.max(1, Math.round(dw));
+    const safeH = Math.max(1, Math.round(dh));
+    const adj = sanitizeAdjustments(slot.adjustments);
+    slot.adjustments = adj;
+
+    const cacheKey = `${safeW}x${safeH}|${adj.brightness}|${adj.contrast}|${adj.saturation}|${adj.sharpness}|${adj.zoom}|${adj.offsetX}|${adj.offsetY}`;
+
+    if (
+      slot._renderCache &&
+      slot._renderCache.canvas &&
+      slot._renderCache.img === slot.img &&
+      slot._renderCache.key === cacheKey
+    ) {
+      return slot._renderCache.canvas;
+    }
+
+    const offCanvas =
+      (slot._renderCache && slot._renderCache.canvas) ||
+      document.createElement('canvas');
+
+    renderAdjustedImageToCanvas(offCanvas, slot.img, adj, safeW, safeH);
+
+    slot._renderCache = {
+      canvas: offCanvas,
+      img: slot.img,
+      key: cacheKey,
+    };
+
+    return offCanvas;
+  }
+
+  /** Agenda atualização fluida via requestAnimationFrame ao arrastar sliders */
+  function schedulePreviewRender() {
+    if (rafRenderId !== null) return;
+    rafRenderId = requestAnimationFrame(() => {
+      rafRenderId = null;
+      renderCanvas(false);
+    });
   }
 
   /**
@@ -337,6 +657,9 @@
       const { rects, bannerY, bannerH } = getLayoutMetrics();
 
       ctx.save();
+      if (typeof ctx.filter === 'string') {
+        ctx.filter = 'none';
+      }
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
 
@@ -344,15 +667,23 @@
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-      // 2. Desenha os 10 espaços da grade 5x2
+      // 2. Desenha os 10 espaços da grade 5x2 usando o canvas auxiliar offscreen por slot
       const emptySlotText = translate('preview.emptySlotCanvas');
 
       for (let i = 0; i < TOTAL_SLOTS; i++) {
         const r = rects[i];
         const slot = state.slots[i];
 
+        if (typeof ctx.filter === 'string') {
+          ctx.filter = 'none';
+        }
+
         if (slot && slot.img) {
-          drawImageCover(slot.img, r.x, r.y, r.w, r.h);
+          const slotOffscreen = getRenderedSlotOffscreenCanvas(slot, r.w, r.h);
+          if (typeof ctx.filter === 'string') {
+            ctx.filter = 'none';
+          }
+          ctx.drawImage(slotOffscreen, r.x, r.y, r.w, r.h);
         } else {
           // Espaço vazio
           ctx.fillStyle = isExport ? '#14141a' : '#1e1e26';
@@ -386,6 +717,11 @@
           ctx.lineWidth = 8;
           ctx.strokeRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8);
         }
+      }
+
+      // Garantia absoluta: ctx.filter = 'none' antes da faixa central e do título
+      if (typeof ctx.filter === 'string') {
+        ctx.filter = 'none';
       }
 
       // 3. Faixa central horizontal de ponta a ponta
@@ -482,23 +818,42 @@
     notifySlotsChanged();
   }
 
+  function syncSlotCardBadge(index) {
+    if (!slotsGrid) return;
+    const card = slotsGrid.querySelector(`[data-slot-index="${index}"]`);
+    if (!card) return;
+    const badge = card.querySelector('[data-role="edited-badge"]');
+    if (!badge) return;
+    const slot = state.slots[index];
+    const edited = Boolean(slot && !isDefaultAdjustments(slot.adjustments));
+    badge.classList.toggle('hidden', !edited);
+  }
+
   function renderSlotsGrid() {
     slotsGrid.innerHTML = '';
 
     for (let i = 0; i < TOTAL_SLOTS; i++) {
       const slot = state.slots[i];
       const isSwapSource = state.swapMode && state.swapSourceIndex === i;
+      const isEditingThis = !state.swapMode && state.editingSlotIndex === i && Boolean(slot);
 
       const card = document.createElement('div');
+      card.dataset.slotIndex = String(i);
       card.className =
         'relative aspect-square rounded-xl overflow-hidden bg-zinc-100 dark:bg-[#0b0b0f] border-2 transition-all cursor-pointer select-none group ' +
         (isSwapSource
           ? 'border-purple-500 dark:border-purple-400 ring-2 ring-purple-500/50 scale-[0.97]'
-          : slot
-            ? 'border-zinc-300 hover:border-zinc-500 dark:border-[#2d2d3d] dark:hover:border-zinc-400'
-            : 'border-dashed border-zinc-300 hover:border-purple-500 dark:border-[#2b2b3b] dark:hover:border-purple-400/70');
+          : isEditingThis
+            ? 'border-purple-600 dark:border-purple-400 ring-2 ring-purple-500/40'
+            : slot
+              ? 'border-zinc-300 hover:border-purple-500 dark:border-[#2d2d3d] dark:hover:border-purple-400'
+              : 'border-dashed border-zinc-300 hover:border-purple-500 dark:border-[#2b2b3b] dark:hover:border-purple-400/70');
 
-      // Clique no slot (substitui individualmente ou faz swap)
+      if (slot && !state.swapMode) {
+        card.title = translate('slots.editCoverTitle', { n: i + 1 });
+      }
+
+      // Clique no slot (vazio: seletor de arquivo | ocupado: abre editor | modo troca: swap)
       card.addEventListener('click', () => handleSlotAction(i));
 
       if (slot) {
@@ -507,6 +862,18 @@
         thumb.alt = translate('slots.coverAlt', { n: i + 1 });
         thumb.className = 'w-full h-full object-cover block';
         card.appendChild(thumb);
+
+        // Indicador sutil quando a capa possui ajustes de cor/enquadramento ativos
+        const editedBadge = document.createElement('span');
+        editedBadge.dataset.role = 'edited-badge';
+        const isEdited = !isDefaultAdjustments(slot.adjustments);
+        editedBadge.title = translate('slots.editedBadgeTitle');
+        editedBadge.className =
+          (isEdited ? '' : 'hidden ') +
+          'pointer-events-none absolute top-1 left-1 w-5 h-5 rounded-md bg-purple-600/95 text-white flex items-center justify-center shadow border border-white/20';
+        editedBadge.innerHTML =
+          '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>';
+        card.appendChild(editedBadge);
 
         // Botão discreto para remover só esta capa (fora do modo troca)
         if (!state.swapMode) {
@@ -520,13 +887,7 @@
           delBtn.textContent = '×';
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            revokeSlotUrl(state.slots[i]);
-            state.slots[i] = null;
-            if (state.swapSourceIndex === i) {
-              state.swapSourceIndex = null;
-            }
-            updateCountersAndUI();
-            showToast(translate('toast.slotCleared', { n: i + 1 }));
+            clearSlot(i);
           });
           card.appendChild(delBtn);
         }
@@ -552,7 +913,7 @@
       const numBadge = document.createElement('span');
       numBadge.className =
         'absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none ' +
-        (isSwapSource
+        (isSwapSource || isEditingThis
           ? 'bg-purple-600 dark:bg-purple-500 text-white'
           : 'bg-zinc-900/80 dark:bg-black/80 text-white dark:text-zinc-200 border border-white/10');
       numBadge.textContent = isSwapSource ? `#${i + 1} ✓` : `#${i + 1}`;
@@ -560,6 +921,36 @@
 
       slotsGrid.appendChild(card);
     }
+  }
+
+  /** Abre o seletor de arquivo para substituir ou preencher um slot específico */
+  function triggerReplaceSlotImage(index) {
+    if (typeof index !== 'number' || index < 0 || index >= TOTAL_SLOTS) return;
+    state.pendingSingleSlot = index;
+    singleInput.value = '';
+    singleInput.click();
+  }
+
+  /** Esvazia um slot específico e reseta seus ajustes */
+  function clearSlot(index, options = {}) {
+    const silent = Boolean(options.silent);
+    if (typeof index !== 'number' || index < 0 || index >= TOTAL_SLOTS) {
+      return { ok: false, slotIndex: -1 };
+    }
+    const slot = state.slots[index];
+    if (!slot) {
+      return { ok: false, slotIndex: index };
+    }
+    revokeSlotUrl(slot);
+    state.slots[index] = null;
+    if (state.swapSourceIndex === index) {
+      state.swapSourceIndex = null;
+    }
+    updateCountersAndUI();
+    if (!silent) {
+      showToast(translate('toast.slotCleared', { n: index + 1 }));
+    }
+    return { ok: true, slotIndex: index };
   }
 
   /** Gerencia clique em um slot (tanto no preview quanto na grade inferior) */
@@ -573,7 +964,7 @@
         state.swapSourceIndex = null;
         updateCountersAndUI();
       } else {
-        // Inverte os dois espaços
+        // Inverte os dois espaços (os objetos de ajustes acompanham cada capa automaticamente)
         const a = state.swapSourceIndex;
         const b = index;
         const temp = state.slots[a];
@@ -586,10 +977,14 @@
       return;
     }
 
-    // Modo normal: abre seletor de imagem para substituir só esse slot
-    state.pendingSingleSlot = index;
-    singleInput.value = '';
-    singleInput.click();
+    // Slot ocupado (com modo troca desligado): abre o Editor de Capa não-destrutivo
+    if (state.slots[index] && typeof slotEditHandler === 'function') {
+      slotEditHandler(index);
+      return;
+    }
+
+    // Slot vazio: abre seletor de imagem normalmente
+    triggerReplaceSlotImage(index);
   }
 
   // =========================================================
@@ -756,6 +1151,29 @@
     showToast(translate('toast.allCleared'));
   });
 
+  // Botão rápido "Editar capas" na Seção 3 (abre na primeira capa ocupada)
+  if (openEditorBtn) {
+    openEditorBtn.addEventListener('click', () => {
+      const firstOccupied = state.slots.findIndex(Boolean);
+      if (firstOccupied === -1) {
+        showToast(translate('toast.noCoversToEdit'));
+        return;
+      }
+      if (state.swapMode) {
+        state.swapMode = false;
+        state.swapSourceIndex = null;
+        updateCountersAndUI();
+      }
+      const targetSlot =
+        state.editingSlotIndex !== null && state.slots[state.editingSlotIndex]
+          ? state.editingSlotIndex
+          : firstOccupied;
+      if (typeof slotEditHandler === 'function') {
+        slotEditHandler(targetSlot);
+      }
+    });
+  }
+
   // Alternar modo "Trocar posição"
   swapModeBtn.addEventListener('click', () => {
     state.swapMode = !state.swapMode;
@@ -878,6 +1296,10 @@
   /** Exporta o Canvas limpo (sem guias visuais nem selo 12:00) */
   function exportThumbnail(format) {
     try {
+      if (rafRenderId !== null) {
+        cancelAnimationFrame(rafRenderId);
+        rafRenderId = null;
+      }
       const filledCount = state.slots.filter(Boolean).length;
       const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
       const quality = format === 'jpg' ? 0.92 : undefined;
@@ -1109,6 +1531,162 @@
     };
   }
 
+  // =========================================================
+  // 10.5 PONTE CONTROLADA PARA O EDITOR DE CAPAS (editor.js)
+  // =========================================================
+
+  function getSlotAdjustments(index) {
+    if (typeof index !== 'number' || index < 0 || index >= TOTAL_SLOTS) {
+      return createDefaultAdjustments();
+    }
+    const slot = state.slots[index];
+    if (!slot || !slot.adjustments) {
+      return createDefaultAdjustments();
+    }
+    return sanitizeAdjustments(slot.adjustments);
+  }
+
+  function updateSlotAdjustments(index, partialAdjustments = {}, options = {}) {
+    if (typeof index !== 'number' || index < 0 || index >= TOTAL_SLOTS) {
+      return null;
+    }
+    const slot = state.slots[index];
+    if (!slot) return null;
+
+    slot.adjustments = sanitizeAdjustments(partialAdjustments, slot.adjustments);
+    syncSlotCardBadge(index);
+
+    if (options.immediate) {
+      if (rafRenderId !== null) {
+        cancelAnimationFrame(rafRenderId);
+        rafRenderId = null;
+      }
+      renderCanvas(false);
+    } else {
+      schedulePreviewRender();
+    }
+
+    if (options.commit) {
+      notifySlotsChanged();
+    }
+
+    return { ...slot.adjustments };
+  }
+
+  function resetSlotAdjustments(index) {
+    if (typeof index !== 'number' || index < 0 || index >= TOTAL_SLOTS) {
+      return null;
+    }
+    const slot = state.slots[index];
+    if (!slot) return null;
+
+    slot.adjustments = createDefaultAdjustments();
+    syncSlotCardBadge(index);
+
+    if (rafRenderId !== null) {
+      cancelAnimationFrame(rafRenderId);
+      rafRenderId = null;
+    }
+    renderCanvas(false);
+    notifySlotsChanged();
+
+    return { ...slot.adjustments };
+  }
+
+  /**
+   * Copia apenas Brilho, Contraste, Saturação e Nitidez para todos os slots ocupados,
+   * preservando o Zoom e a Posição X/Y individuais de cada capa.
+   */
+  function applyColorAdjustmentsToAll(sourceIndexOrColors) {
+    let colorValues;
+    if (typeof sourceIndexOrColors === 'number') {
+      colorValues = getSlotAdjustments(sourceIndexOrColors);
+    } else {
+      colorValues = sanitizeAdjustments(sourceIndexOrColors || {});
+    }
+
+    let totalOccupied = 0;
+    for (let i = 0; i < TOTAL_SLOTS; i++) {
+      const slot = state.slots[i];
+      if (!slot) continue;
+      totalOccupied++;
+      slot.adjustments = sanitizeAdjustments(
+        {
+          brightness: colorValues.brightness,
+          contrast: colorValues.contrast,
+          saturation: colorValues.saturation,
+          sharpness: colorValues.sharpness,
+        },
+        slot.adjustments
+      );
+      syncSlotCardBadge(i);
+    }
+
+    if (rafRenderId !== null) {
+      cancelAnimationFrame(rafRenderId);
+      rafRenderId = null;
+    }
+    renderCanvas(false);
+    notifySlotsChanged();
+
+    return {
+      ok: totalOccupied > 0,
+      totalOccupied,
+      otherUpdated: Math.max(0, totalOccupied - 1),
+    };
+  }
+
+  /**
+   * Renderiza a prévia em tempo real de um slot específico em um <canvas> externo (ex.: mini-preview do editor)
+   * usando exatamente a mesma proporção e o mesmo pipeline offscreen do canvas principal.
+   */
+  function renderSlotPreview(index, targetCanvas) {
+    if (
+      !targetCanvas ||
+      typeof index !== 'number' ||
+      index < 0 ||
+      index >= TOTAL_SLOTS
+    ) {
+      return false;
+    }
+    const slot = state.slots[index];
+    if (!slot || !slot.img) return false;
+
+    const { rects } = getLayoutMetrics();
+    const r = rects[index] || { w: 253, h: 282 };
+    const offscreen = getRenderedSlotOffscreenCanvas(slot, r.w, r.h);
+
+    if (targetCanvas.width !== offscreen.width || targetCanvas.height !== offscreen.height) {
+      targetCanvas.width = offscreen.width;
+      targetCanvas.height = offscreen.height;
+    }
+
+    const pCtx = targetCanvas.getContext('2d');
+    if (!pCtx) return false;
+    if (typeof pCtx.filter === 'string') {
+      pCtx.filter = 'none';
+    }
+    pCtx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+    pCtx.drawImage(offscreen, 0, 0);
+    return true;
+  }
+
+  function setSlotEditHandler(fn) {
+    slotEditHandler = typeof fn === 'function' ? fn : null;
+  }
+
+  function setActiveEditorSlot(indexOrNull) {
+    const next =
+      typeof indexOrNull === 'number' &&
+      indexOrNull >= 0 &&
+      indexOrNull < TOTAL_SLOTS
+        ? indexOrNull
+        : null;
+    if (state.editingSlotIndex === next) return;
+    state.editingSlotIndex = next;
+    renderSlotsGrid();
+  }
+
   window.ZeroThumbApp = {
     getTotalSlots: () => TOTAL_SLOTS,
     getSlotsSnapshot,
@@ -1119,6 +1697,19 @@
     removeCoverByLibraryId,
     onSlotsChange,
     showToast,
+    isSwapMode: () => state.swapMode,
+    getDefaultAdjustments: createDefaultAdjustments,
+    isDefaultAdjustments,
+    getSlotData,
+    getSlotAdjustments,
+    updateSlotAdjustments,
+    resetSlotAdjustments,
+    applyColorAdjustmentsToAll,
+    triggerReplaceSlotImage,
+    clearSlot,
+    renderSlotPreview,
+    setSlotEditHandler,
+    setActiveEditorSlot,
   };
 
   // =========================================================

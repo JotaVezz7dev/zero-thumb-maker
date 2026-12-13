@@ -1,0 +1,466 @@
+(() => {
+  // =========================================================
+  // EDITOR DE IMAGEM NÃO-DESTRUTIVO POR CAPA (FASE 3 — zERO Thumb Maker)
+  // =========================================================
+  const PHONK_BOOST_PRESET = Object.freeze({
+    brightness: 104,
+    contrast: 118,
+    saturation: 125,
+    sharpness: 35,
+  });
+
+  const translate = (key, params) =>
+    typeof window.t === 'function' ? window.t(key, params) : key;
+
+  const app = window.ZeroThumbApp;
+  if (!app) {
+    console.error('ZeroThumbApp bridge unavailable for editor.js');
+    return;
+  }
+
+  // Referências do DOM
+  const modalEl = document.getElementById('coverEditorModal');
+  const backdropEl = document.getElementById('editorBackdrop');
+  const closeBtn = document.getElementById('editorCloseBtn');
+  const doneBtn = document.getElementById('editorDoneBtn');
+
+  const titleEl = document.getElementById('editorTitle');
+  const statusBadgeEl = document.getElementById('editorStatusBadge');
+  const coverNameEl = document.getElementById('editorCoverName');
+  const quickSlotsListEl = document.getElementById('editorQuickSlotsList');
+
+  const miniCanvas = document.getElementById('editorMiniCanvas');
+  const previewSlotBadgeEl = document.getElementById('editorPreviewSlotBadge');
+
+  const phonkBoostBtn = document.getElementById('editorPhonkBoostBtn');
+  const replaceBtn = document.getElementById('editorReplaceBtn');
+  const removeBtn = document.getElementById('editorRemoveBtn');
+  const applyColorAllBtn = document.getElementById('editorApplyColorAllBtn');
+  const resetBtn = document.getElementById('editorResetBtn');
+
+  const brightnessRange = document.getElementById('editorBrightnessRange');
+  const brightnessVal = document.getElementById('editorBrightnessVal');
+  const contrastRange = document.getElementById('editorContrastRange');
+  const contrastVal = document.getElementById('editorContrastVal');
+  const saturationRange = document.getElementById('editorSaturationRange');
+  const saturationVal = document.getElementById('editorSaturationVal');
+  const sharpnessRange = document.getElementById('editorSharpnessRange');
+  const sharpnessVal = document.getElementById('editorSharpnessVal');
+  const zoomRange = document.getElementById('editorZoomRange');
+  const zoomVal = document.getElementById('editorZoomVal');
+  const offsetXRange = document.getElementById('editorOffsetXRange');
+  const offsetXVal = document.getElementById('editorOffsetXVal');
+  const offsetYRange = document.getElementById('editorOffsetYRange');
+  const offsetYVal = document.getElementById('editorOffsetYVal');
+
+  if (!modalEl || !miniCanvas) {
+    return;
+  }
+
+  const editorState = {
+    isOpen: false,
+    slotIndex: null,
+    miniRafId: null,
+  };
+
+  // =========================================================
+  // 1. FORMATAÇÃO DE VALORES E SINCRONIZAÇÃO DE CONTROLES
+  // =========================================================
+
+  function formatZoomLabel(zoom) {
+    const z = Number(zoom) || 1;
+    const roundedHundredths = Math.round(z * 100);
+    return roundedHundredths % 10 === 0 ? `${z.toFixed(1)}x` : `${z.toFixed(2)}x`;
+  }
+
+  function formatSignedPercent(val) {
+    const n = Math.round(Number(val) || 0);
+    if (n > 0) return `+${n}%`;
+    return `${n}%`;
+  }
+
+  function updateStatusBadge(adjustments) {
+    if (!statusBadgeEl) return;
+    const isOrig = app.isDefaultAdjustments(adjustments);
+    statusBadgeEl.textContent = translate(
+      isOrig ? 'editor.statusOriginal' : 'editor.statusEdited'
+    );
+    statusBadgeEl.className = isOrig
+      ? 'px-2 py-0.5 rounded-full text-[10px] font-bold leading-none bg-zinc-200 text-zinc-700 dark:bg-[#232332] dark:text-zinc-300 shrink-0'
+      : 'px-2 py-0.5 rounded-full text-[10px] font-bold leading-none bg-purple-100 text-purple-800 border border-purple-300 dark:bg-purple-500/20 dark:text-purple-200 dark:border-purple-400/40 shrink-0';
+  }
+
+  function syncSlidersUI(adj) {
+    if (!adj) return;
+
+    brightnessRange.value = String(adj.brightness);
+    brightnessVal.textContent = `${adj.brightness}%`;
+
+    contrastRange.value = String(adj.contrast);
+    contrastVal.textContent = `${adj.contrast}%`;
+
+    saturationRange.value = String(adj.saturation);
+    saturationVal.textContent = `${adj.saturation}%`;
+
+    sharpnessRange.value = String(adj.sharpness);
+    sharpnessVal.textContent = `${adj.sharpness}%`;
+
+    zoomRange.value = String(adj.zoom);
+    zoomVal.textContent = formatZoomLabel(adj.zoom);
+
+    offsetXRange.value = String(adj.offsetX);
+    offsetXVal.textContent = formatSignedPercent(adj.offsetX);
+
+    offsetYRange.value = String(adj.offsetY);
+    offsetYVal.textContent = formatSignedPercent(adj.offsetY);
+
+    updateStatusBadge(adj);
+  }
+
+  function scheduleMiniPreview() {
+    if (editorState.miniRafId !== null) return;
+    editorState.miniRafId = requestAnimationFrame(() => {
+      editorState.miniRafId = null;
+      if (editorState.isOpen && editorState.slotIndex !== null) {
+        app.renderSlotPreview(editorState.slotIndex, miniCanvas);
+      }
+    });
+  }
+
+  function renderMiniPreviewImmediate() {
+    if (editorState.miniRafId !== null) {
+      cancelAnimationFrame(editorState.miniRafId);
+      editorState.miniRafId = null;
+    }
+    if (editorState.slotIndex !== null) {
+      app.renderSlotPreview(editorState.slotIndex, miniCanvas);
+    }
+  }
+
+  // =========================================================
+  // 2. BARRA RÁPIDA DE SLOTS OCUPADOS (#1 a #10) E CABEÇALHO
+  // =========================================================
+
+  function renderQuickSlotsBar(snapshot) {
+    if (!quickSlotsListEl) return;
+    const slots = snapshot || app.getSlotsSnapshot();
+    quickSlotsListEl.innerHTML = '';
+
+    for (const slot of slots) {
+      if (!slot || !slot.occupied) continue;
+      const isCurrent = slot.index === editorState.slotIndex;
+      const slotNumber = slot.index + 1;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(isCurrent));
+      btn.setAttribute(
+        'aria-label',
+        translate('editor.quickSlotAria', { n: slotNumber })
+      );
+      btn.title = slot.name
+        ? `#${slotNumber} — ${slot.name}`
+        : translate('editor.quickSlotAria', { n: slotNumber });
+
+      btn.className = isCurrent
+        ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-purple-600 text-white border border-purple-600 dark:bg-purple-500 dark:border-purple-400 shadow-sm transition-all shrink-0 flex items-center gap-1'
+        : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-purple-50 text-zinc-800 border border-zinc-300 hover:border-purple-400 dark:bg-[#191924] dark:hover:bg-[#232334] dark:text-zinc-200 dark:border-[#2d2d3d] dark:hover:border-purple-400/70 transition-all shrink-0 flex items-center gap-1';
+
+      const textSpan = document.createElement('span');
+      textSpan.textContent = `#${slotNumber}`;
+      btn.appendChild(textSpan);
+
+      if (slot.isEdited) {
+        const dot = document.createElement('span');
+        dot.className = isCurrent
+          ? 'w-1.5 h-1.5 rounded-full bg-white'
+          : 'w-1.5 h-1.5 rounded-full bg-purple-600 dark:bg-purple-400';
+        btn.appendChild(dot);
+      }
+
+      btn.addEventListener('click', () => {
+        if (editorState.slotIndex === slot.index) return;
+        openEditorForSlot(slot.index);
+      });
+
+      quickSlotsListEl.appendChild(btn);
+    }
+  }
+
+  function refreshHeaderAndSlotInfo(slotData) {
+    if (!slotData) return;
+    const slotNumber = slotData.index + 1;
+    if (titleEl) {
+      titleEl.textContent = translate('editor.title', { n: slotNumber });
+    }
+    if (previewSlotBadgeEl) {
+      previewSlotBadgeEl.textContent = translate('editor.previewBadge', {
+        n: slotNumber,
+      });
+    }
+    if (coverNameEl) {
+      coverNameEl.textContent =
+        slotData.name || translate('slots.coverAlt', { n: slotNumber });
+    }
+  }
+
+  // =========================================================
+  // 3. ABRIR / FECHAR / TROCAR SLOT DO EDITOR
+  // =========================================================
+
+  function openEditorForSlot(index) {
+    const slotData = app.getSlotData(index);
+    if (!slotData || !slotData.occupied) {
+      return;
+    }
+
+    editorState.slotIndex = index;
+    editorState.isOpen = true;
+
+    app.setActiveEditorSlot(index);
+    refreshHeaderAndSlotInfo(slotData);
+    syncSlidersUI(slotData.adjustments);
+    renderQuickSlotsBar();
+
+    modalEl.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden', 'lg:overflow-auto');
+
+    renderMiniPreviewImmediate();
+  }
+
+  function closeEditor() {
+    if (!editorState.isOpen) return;
+    editorState.isOpen = false;
+    editorState.slotIndex = null;
+
+    if (editorState.miniRafId !== null) {
+      cancelAnimationFrame(editorState.miniRafId);
+      editorState.miniRafId = null;
+    }
+
+    modalEl.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden', 'lg:overflow-auto');
+    app.setActiveEditorSlot(null);
+  }
+
+  // Registra o editor como ação padrão ao clicar em qualquer slot ocupado
+  app.setSlotEditHandler((index) => {
+    openEditorForSlot(index);
+  });
+
+  // =========================================================
+  // 4. EVENTOS DOS 7 SLIDERS (TEMPO REAL + COMMIT NO CHANGE)
+  // =========================================================
+
+  const sliderConfigs = [
+    {
+      el: brightnessRange,
+      key: 'brightness',
+      defaultVal: 100,
+      parse: (v) => Math.round(Number(v)),
+    },
+    {
+      el: contrastRange,
+      key: 'contrast',
+      defaultVal: 100,
+      parse: (v) => Math.round(Number(v)),
+    },
+    {
+      el: saturationRange,
+      key: 'saturation',
+      defaultVal: 100,
+      parse: (v) => Math.round(Number(v)),
+    },
+    {
+      el: sharpnessRange,
+      key: 'sharpness',
+      defaultVal: 0,
+      parse: (v) => Math.round(Number(v)),
+    },
+    {
+      el: zoomRange,
+      key: 'zoom',
+      defaultVal: 1,
+      parse: (v) => Math.round(Number(v) * 100) / 100,
+    },
+    {
+      el: offsetXRange,
+      key: 'offsetX',
+      defaultVal: 0,
+      parse: (v) => Math.round(Number(v)),
+    },
+    {
+      el: offsetYRange,
+      key: 'offsetY',
+      defaultVal: 0,
+      parse: (v) => Math.round(Number(v)),
+    },
+  ];
+
+  sliderConfigs.forEach(({ el, key, defaultVal, parse }) => {
+    if (!el) return;
+
+    el.addEventListener('input', (e) => {
+      if (!editorState.isOpen || editorState.slotIndex === null) return;
+      const val = parse(e.target.value);
+      const updated = app.updateSlotAdjustments(
+        editorState.slotIndex,
+        { [key]: val },
+        { immediate: false, commit: false }
+      );
+      if (updated) {
+        syncSlidersUI(updated);
+        scheduleMiniPreview();
+      }
+    });
+
+    el.addEventListener('change', (e) => {
+      if (!editorState.isOpen || editorState.slotIndex === null) return;
+      const val = parse(e.target.value);
+      const updated = app.updateSlotAdjustments(
+        editorState.slotIndex,
+        { [key]: val },
+        { immediate: true, commit: true }
+      );
+      if (updated) {
+        syncSlidersUI(updated);
+        renderMiniPreviewImmediate();
+        renderQuickSlotsBar();
+      }
+    });
+
+    // Duplo clique no slider reseta apenas aquele parâmetro ao valor padrão
+    el.addEventListener('dblclick', () => {
+      if (!editorState.isOpen || editorState.slotIndex === null) return;
+      const updated = app.updateSlotAdjustments(
+        editorState.slotIndex,
+        { [key]: defaultVal },
+        { immediate: true, commit: true }
+      );
+      if (updated) {
+        syncSlidersUI(updated);
+        renderMiniPreviewImmediate();
+        renderQuickSlotsBar();
+      }
+    });
+  });
+
+  // =========================================================
+  // 5. PRESET PHONK BOOST, COR EM TODAS, RESET, TROCAR E REMOVER
+  // =========================================================
+
+  if (phonkBoostBtn) {
+    phonkBoostBtn.addEventListener('click', () => {
+      if (!editorState.isOpen || editorState.slotIndex === null) return;
+      const updated = app.updateSlotAdjustments(
+        editorState.slotIndex,
+        PHONK_BOOST_PRESET,
+        { immediate: true, commit: true }
+      );
+      if (updated) {
+        syncSlidersUI(updated);
+        renderMiniPreviewImmediate();
+        renderQuickSlotsBar();
+        app.showToast(
+          translate('toast.phonkBoostApplied', { n: editorState.slotIndex + 1 })
+        );
+      }
+    });
+  }
+
+  if (applyColorAllBtn) {
+    applyColorAllBtn.addEventListener('click', () => {
+      if (!editorState.isOpen || editorState.slotIndex === null) return;
+      const result = app.applyColorAdjustmentsToAll(editorState.slotIndex);
+      renderQuickSlotsBar();
+      if (result.totalOccupied < 2) {
+        app.showToast(translate('toast.colorApplyNeedMore'));
+      } else {
+        app.showToast(
+          translate('toast.colorAppliedAll', { n: result.totalOccupied })
+        );
+      }
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      if (!editorState.isOpen || editorState.slotIndex === null) return;
+      const updated = app.resetSlotAdjustments(editorState.slotIndex);
+      if (updated) {
+        syncSlidersUI(updated);
+        renderMiniPreviewImmediate();
+        renderQuickSlotsBar();
+        app.showToast(
+          translate('toast.coverReset', { n: editorState.slotIndex + 1 })
+        );
+      }
+    });
+  }
+
+  if (replaceBtn) {
+    replaceBtn.addEventListener('click', () => {
+      if (!editorState.isOpen || editorState.slotIndex === null) return;
+      app.triggerReplaceSlotImage(editorState.slotIndex);
+    });
+  }
+
+  if (removeBtn) {
+    removeBtn.addEventListener('click', () => {
+      if (!editorState.isOpen || editorState.slotIndex === null) return;
+      const targetIdx = editorState.slotIndex;
+      closeEditor();
+      app.clearSlot(targetIdx);
+    });
+  }
+
+  // Fechamento por botão, backdrop e tecla Escape
+  if (closeBtn) closeBtn.addEventListener('click', closeEditor);
+  if (doneBtn) doneBtn.addEventListener('click', closeEditor);
+  if (backdropEl) backdropEl.addEventListener('click', closeEditor);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && editorState.isOpen) {
+      closeEditor();
+    }
+  });
+
+  // =========================================================
+  // 6. REAÇÃO A MUDANÇAS DA GRADE E TROCA INSTANTÂNEA DE IDIOMA
+  // =========================================================
+
+  app.onSlotsChange((snapshot) => {
+    if (!editorState.isOpen || editorState.slotIndex === null) return;
+
+    if (typeof app.isSwapMode === 'function' && app.isSwapMode()) {
+      closeEditor();
+      return;
+    }
+
+    const activeData = snapshot[editorState.slotIndex];
+    if (!activeData || !activeData.occupied) {
+      closeEditor();
+      return;
+    }
+
+    refreshHeaderAndSlotInfo(activeData);
+    syncSlidersUI(activeData.adjustments);
+    renderQuickSlotsBar(snapshot);
+    renderMiniPreviewImmediate();
+  });
+
+  if (window.zeroI18n && typeof window.zeroI18n.onChange === 'function') {
+    window.zeroI18n.onChange(() => {
+      if (!editorState.isOpen || editorState.slotIndex === null) return;
+      const slotData = app.getSlotData(editorState.slotIndex);
+      if (!slotData || !slotData.occupied) return;
+      refreshHeaderAndSlotInfo(slotData);
+      updateStatusBadge(slotData.adjustments);
+      renderQuickSlotsBar();
+    });
+  }
+
+  if (window.zeroI18n && typeof window.zeroI18n.applyTranslations === 'function') {
+    window.zeroI18n.applyTranslations();
+  }
+})();

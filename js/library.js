@@ -280,7 +280,7 @@
   // =========================================================
 
   function applyCardSelectionVisual(cardEntry, slotIndex) {
-    const { button, slotBadge, item } = cardEntry;
+    const { button, slotBadge, titleSpan, item } = cardEntry;
     const isSelected = typeof slotIndex === 'number' && slotIndex >= 0;
     const isPending = libState.pendingIds.has(item.id);
 
@@ -291,8 +291,13 @@
     if (isSelected) {
       const slotNumber = slotIndex + 1;
       button.className =
-        'group relative flex flex-col text-left rounded-xl p-1.5 bg-purple-50/90 dark:bg-purple-500/12 border-2 border-purple-600 dark:border-purple-400 ring-2 ring-purple-500/25 transition-all active:scale-[0.98] focus:outline-none' +
+        'group relative flex flex-col text-left rounded-xl p-1.5 bg-purple-50 hover:bg-purple-100/80 dark:bg-purple-950/50 dark:hover:bg-purple-950/70 border-2 border-purple-600 dark:border-purple-500 ring-2 ring-purple-500/40 transition-all active:scale-[0.98] focus:outline-none' +
         (isPending ? ' opacity-60 pointer-events-none' : '');
+
+      if (titleSpan) {
+        titleSpan.className =
+          'mt-1.5 w-full text-[11px] sm:text-xs font-bold leading-tight text-zinc-900 dark:text-white line-clamp-2 break-words';
+      }
 
       const removeLabel = translate('library.cardRemoveAria', {
         name: item.name,
@@ -307,6 +312,11 @@
       button.className =
         'group relative flex flex-col text-left rounded-xl p-1.5 bg-zinc-50 hover:bg-zinc-100 dark:bg-[#0b0b0f] dark:hover:bg-[#191924] border border-zinc-200/90 hover:border-purple-400 dark:border-[#252534] dark:hover:border-purple-400/70 transition-all active:scale-[0.98] focus:outline-none' +
         (isPending ? ' opacity-60 pointer-events-none' : '');
+
+      if (titleSpan) {
+        titleSpan.className =
+          'mt-1.5 w-full text-[11px] sm:text-xs font-bold leading-tight text-zinc-800 dark:text-zinc-100 line-clamp-2 break-words';
+      }
 
       const addLabel = translate('library.cardAddAria', { name: item.name });
       button.setAttribute('aria-label', addLabel);
@@ -395,7 +405,7 @@
       button.appendChild(thumbWrap);
       button.appendChild(titleSpan);
 
-      const cardEntry = { button, slotBadge, item };
+      const cardEntry = { button, slotBadge, titleSpan, item };
       renderedCardsMap.set(item.id, cardEntry);
 
       const currentSlotIdx = slotMap.has(item.id) ? slotMap.get(item.id) : -1;

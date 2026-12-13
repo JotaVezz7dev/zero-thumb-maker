@@ -137,7 +137,7 @@
           </span>
         </div>
         <span id="canvasHint" data-i18n="preview.hintNormal" class="text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400">
-          Toque em um espaço para carregar ou arraste 10 fotos aqui
+          Toque em um espaço vazio para carregar, numa capa para editar ou arraste 10 fotos
         </span>
       </div>
 
@@ -485,7 +485,7 @@
       </section>
     </div>
 
-    <!-- Seção 3: Gerenciador dos 10 Espaços (Substituir / Trocar Posição) -->
+    <!-- Seção 3: Gerenciador dos 10 Espaços (Editar / Substituir / Trocar Posição) -->
     <section class="bg-white dark:bg-[#14141b] border border-zinc-200 dark:border-[#272733] shadow-sm shadow-zinc-200/60 dark:shadow-none rounded-2xl p-4 space-y-3 transition-colors">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -493,21 +493,36 @@
             3. Gerenciar os 10 Espaços
           </h2>
           <p id="slotModeDesc" data-i18n="slots.descNormal" class="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-            Toque em qualquer quadrado para escolher ou trocar apenas aquela capa.
+            Toque em um espaço vazio para carregar ou em uma capa ocupada para editar.
           </p>
         </div>
 
-        <!-- Botão de Modo Trocar Posição -->
-        <button
-          id="swapModeBtn"
-          type="button"
-          class="px-3.5 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#1b1b25] dark:hover:bg-[#252534] dark:border-[#2f2f3f] dark:text-zinc-200 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 active:scale-[0.98]"
-        >
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-          </svg>
-          <span id="swapModeLabel" data-i18n="slots.swapBtn">Trocar posição</span>
-        </button>
+        <!-- Botões Rápidos: Editar Capas + Modo Trocar Posição -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="openEditorBtn"
+            type="button"
+            data-i18n-title="slots.openEditorTitle"
+            title="Abrir editor de imagem das capas carregadas"
+            class="px-3.5 py-2.5 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/30 text-purple-700 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 dark:border-purple-400/35 dark:text-purple-200 text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 active:scale-[0.98]"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+            <span data-i18n="slots.openEditorBtn">Editar capas</span>
+          </button>
+
+          <button
+            id="swapModeBtn"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#1b1b25] dark:hover:bg-[#252534] dark:border-[#2f2f3f] dark:text-zinc-200 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 active:scale-[0.98]"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+            </svg>
+            <span id="swapModeLabel" data-i18n="slots.swapBtn">Trocar posição</span>
+          </button>
+        </div>
       </div>
 
       <!-- Grade 5x2 das Miniaturas dos 10 Slots -->
@@ -716,6 +731,329 @@
 
   </div>
 
+  <!-- Modal / Gaveta Lateral do Editor de Imagem por Capa (Fase 3) -->
+  <div
+    id="coverEditorModal"
+    role="dialog"
+    aria-modal="true"
+    data-i18n-aria-label="editor.dialogAria"
+    aria-label="Editor de imagem da capa"
+    class="hidden fixed inset-0 z-40 flex items-end lg:items-stretch lg:justify-end"
+  >
+    <!-- Backdrop (sutil e sem blur no desktop para manter o Preview 1280x720 visível ao lado) -->
+    <div
+      id="editorBackdrop"
+      class="fixed inset-0 bg-black/60 lg:bg-black/25 backdrop-blur-[2px] lg:backdrop-blur-none transition-opacity"
+    ></div>
+
+    <!-- Painel do Editor -->
+    <aside
+      id="editorPanel"
+      class="relative z-10 w-full lg:max-w-[430px] max-h-[90vh] lg:max-h-none lg:h-full bg-white dark:bg-[#14141b] border-t lg:border-t-0 lg:border-l border-zinc-200 dark:border-[#272733] rounded-t-2xl lg:rounded-none shadow-2xl flex flex-col overflow-hidden transition-colors"
+    >
+      <!-- Cabeçalho Fixo do Editor -->
+      <div class="px-4 py-3 border-b border-zinc-200 dark:border-[#272733] flex items-center justify-between gap-2 shrink-0 bg-white dark:bg-[#14141b]">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-purple-600/15 dark:bg-purple-500/20 border border-purple-500/30 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h3 id="editorTitle" class="text-sm sm:text-base font-bold text-zinc-900 dark:text-white truncate">
+                Editar Capa #1
+              </h3>
+              <span
+                id="editorStatusBadge"
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold leading-none bg-zinc-200 text-zinc-700 dark:bg-[#232332] dark:text-zinc-300 shrink-0"
+              >
+                Original
+              </span>
+            </div>
+            <p id="editorCoverName" class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+              —
+            </p>
+          </div>
+        </div>
+
+        <button
+          id="editorCloseBtn"
+          type="button"
+          data-i18n-title="editor.closeAria"
+          data-i18n-aria-label="editor.closeAria"
+          title="Fechar editor"
+          aria-label="Fechar editor"
+          class="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-[#1e1e2b] dark:hover:bg-[#29293a] dark:text-zinc-300 flex items-center justify-center text-lg font-bold transition-colors shrink-0"
+        >
+          ×
+        </button>
+      </div>
+
+      <!-- Barra de Seleção Rápida dos Slots Ocupados (#1 a #10) -->
+      <div class="px-4 py-2.5 bg-zinc-50 dark:bg-[#0e0e14] border-b border-zinc-200 dark:border-[#242432] flex items-center gap-2 shrink-0 overflow-x-auto">
+        <span data-i18n="editor.quickSlotsLabel" class="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 shrink-0">
+          Capas ocupadas:
+        </span>
+        <div id="editorQuickSlotsList" class="flex items-center gap-1.5"></div>
+      </div>
+
+      <!-- Corpo Rolável: Mini-Preview + Phonk Boost + Ações Rápidas + 7 Sliders -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Bloco Superior: Mini-Preview Ao Vivo + Preset Phonk Boost + Trocar/Remover -->
+        <div class="flex items-stretch gap-3 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#242432] rounded-xl p-2.5">
+          <div class="relative w-24 sm:w-28 shrink-0 rounded-lg overflow-hidden bg-black border border-zinc-300 dark:border-[#2d2d3d] flex items-center justify-center">
+            <canvas
+              id="editorMiniCanvas"
+              width="253"
+              height="282"
+              class="w-full h-auto block"
+            ></canvas>
+            <span
+              id="editorPreviewSlotBadge"
+              class="pointer-events-none absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-bold leading-none border border-white/15"
+            >
+              Espaço #1
+            </span>
+          </div>
+
+          <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+            <!-- Preset 1-clique: Phonk Boost -->
+            <button
+              id="editorPhonkBoostBtn"
+              type="button"
+              class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white text-left shadow-md shadow-purple-600/20 active:scale-[0.98] transition-all"
+            >
+              <span class="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
+                </svg>
+                <span data-i18n="editor.phonkBoostBtn">Phonk Boost</span>
+              </span>
+              <span data-i18n="editor.phonkBoostDesc" class="block text-[10px] font-medium text-purple-100/90 mt-0.5 leading-tight">
+                1-clique: +contraste, cor vibrante e nitidez
+              </span>
+            </button>
+
+            <!-- Ações rápidas da capa: Trocar imagem | Remover capa -->
+            <div class="grid grid-cols-2 gap-1.5">
+              <button
+                id="editorReplaceBtn"
+                type="button"
+                class="py-2 px-2 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-800 dark:bg-[#191924] dark:hover:bg-[#232333] dark:border-[#2e2e40] dark:text-zinc-200 text-[11px] font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1"
+              >
+                <svg class="w-3.5 h-3.5 shrink-0 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4" />
+                </svg>
+                <span data-i18n="editor.replaceBtn" class="truncate">Trocar imagem</span>
+              </button>
+
+              <button
+                id="editorRemoveBtn"
+                type="button"
+                class="py-2 px-2 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:border-red-500/30 dark:text-red-300 text-[11px] font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1"
+              >
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span data-i18n="editor.removeBtn" class="truncate">Remover capa</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grupo 1: Cor e Nitidez -->
+        <div class="space-y-2.5">
+          <h4 data-i18n="editor.sectionColor" class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Cor e Nitidez
+          </h4>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <!-- Brilho (50% - 150%) -->
+            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="editorBrightnessRange" data-i18n="editor.brightness" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                  Brilho
+                </label>
+                <span id="editorBrightnessVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">100%</span>
+              </div>
+              <input
+                id="editorBrightnessRange"
+                type="range"
+                min="50"
+                max="150"
+                step="1"
+                value="100"
+                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
+              />
+            </div>
+
+            <!-- Contraste (50% - 150%) -->
+            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="editorContrastRange" data-i18n="editor.contrast" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                  Contraste
+                </label>
+                <span id="editorContrastVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">100%</span>
+              </div>
+              <input
+                id="editorContrastRange"
+                type="range"
+                min="50"
+                max="150"
+                step="1"
+                value="100"
+                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
+              />
+            </div>
+
+            <!-- Saturação (0% - 200%) -->
+            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="editorSaturationRange" data-i18n="editor.saturation" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                  Saturação
+                </label>
+                <span id="editorSaturationVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">100%</span>
+              </div>
+              <input
+                id="editorSaturationRange"
+                type="range"
+                min="0"
+                max="200"
+                step="1"
+                value="100"
+                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
+              />
+            </div>
+
+            <!-- Nitidez (0% - 100%) -->
+            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="editorSharpnessRange" data-i18n="editor.sharpness" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                  Nitidez
+                </label>
+                <span id="editorSharpnessVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">0%</span>
+              </div>
+              <input
+                id="editorSharpnessRange"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="0"
+                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Grupo 2: Enquadramento (Zoom e Posição X/Y) -->
+        <div class="space-y-2.5">
+          <h4 data-i18n="editor.sectionCrop" class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Enquadramento (Zoom e Posição)
+          </h4>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <!-- Zoom (1.0x - 2.2x) -->
+            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="editorZoomRange" data-i18n="editor.zoom" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                  Zoom
+                </label>
+                <span id="editorZoomVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">1.0x</span>
+              </div>
+              <input
+                id="editorZoomRange"
+                type="range"
+                min="1"
+                max="2.2"
+                step="0.01"
+                value="1"
+                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
+              />
+            </div>
+
+            <!-- Posição Horizontal X (-100% - 100%) -->
+            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="editorOffsetXRange" data-i18n="editor.offsetX" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                  Posição Horizontal X
+                </label>
+                <span id="editorOffsetXVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">0%</span>
+              </div>
+              <input
+                id="editorOffsetXRange"
+                type="range"
+                min="-100"
+                max="100"
+                step="1"
+                value="0"
+                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
+              />
+            </div>
+
+            <!-- Posição Vertical Y (-100% - 100%) -->
+            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="editorOffsetYRange" data-i18n="editor.offsetY" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                  Posição Vertical Y
+                </label>
+                <span id="editorOffsetYVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">0%</span>
+              </div>
+              <input
+                id="editorOffsetYRange"
+                type="range"
+                min="-100"
+                max="100"
+                step="1"
+                value="0"
+                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rodapé Fixo de Ações do Editor -->
+      <div class="p-3.5 border-t border-zinc-200 dark:border-[#272733] bg-zinc-50 dark:bg-[#101017] space-y-2 shrink-0">
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            id="editorApplyColorAllBtn"
+            type="button"
+            data-i18n-title="editor.applyColorAllTitle"
+            title="Copia Brilho, Contraste, Saturação e Nitidez para todas as capas ocupadas"
+            class="py-2.5 px-3 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/30 text-purple-700 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 dark:border-purple-400/35 dark:text-purple-200 text-xs font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span data-i18n="editor.applyColorAllBtn" class="truncate">Aplicar cor em todas</span>
+          </button>
+
+          <button
+            id="editorResetBtn"
+            type="button"
+            class="py-2.5 px-3 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-800 dark:bg-[#1b1b26] dark:hover:bg-[#252534] dark:border-[#2f2f40] dark:text-zinc-200 text-xs font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span data-i18n="editor.resetBtn" class="truncate">Resetar capa</span>
+          </button>
+        </div>
+
+        <button
+          id="editorDoneBtn"
+          type="button"
+          data-i18n="editor.doneBtn"
+          class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 dark:hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm transition-all active:scale-[0.99] shadow-md shadow-emerald-500/20"
+        >
+          Concluir
+        </button>
+      </div>
+    </aside>
+  </div>
+
   <!-- Toast de Feedback Visual -->
   <div
     id="toast"
@@ -725,9 +1063,10 @@
     Pronto!
   </div>
 
-  <!-- Scripts Modulares (i18n.js -> app.js -> library.js) -->
+  <!-- Scripts Modulares (i18n.js -> app.js -> editor.js -> library.js) -->
   <script src="./js/i18n.js"></script>
   <script src="./js/app.js"></script>
+  <script src="./js/editor.js"></script>
   <script src="./js/library.js"></script>
 
   <!-- Registro do Service Worker (PWA instalável compatível com subdiretórios no GitHub Pages) -->
