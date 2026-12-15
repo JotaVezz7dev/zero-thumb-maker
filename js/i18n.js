@@ -42,7 +42,17 @@
       'library.categoryGeneral': 'Geral',
       'library.cardAddAria': 'Adicionar capa {name} na grade',
       'library.cardRemoveAria': 'Remover capa {name} do espaço #{n}',
+      'library.cardDownloadAria': 'Visualizar e baixar capa {name}',
+      'library.cardDownloadTitle': 'Visualizar e baixar {name} (PNG / JPG)',
       'library.slotBadgeTitle': 'Selecionada no espaço #{n} (toque para remover)',
+      'library.modalDialogAria': 'Visualizar e baixar capa',
+      'library.modalCloseAria': 'Fechar visualização da capa',
+      'library.modalInSlotBadge': 'Na grade #{n}',
+      'library.modalFormatHint': 'Compatível com galeria Android/iOS, CapCut, Avee Player e PicsArt.',
+      'library.modalDownloadPng': 'Baixar PNG',
+      'library.modalDownloadJpg': 'Baixar JPG',
+      'library.modalAddToThumb': 'Adicionar à Thumb',
+      'library.modalRemoveFromThumb': 'Remover da Thumb',
       'library.loading': 'Carregando biblioteca de capas...',
       'library.errorTitle': 'Não foi possível carregar o catálogo de capas.',
       'library.errorHint': 'Verifique sua conexão ou abra o projeto via servidor local (HTTP/HTTPS).',
@@ -98,6 +108,8 @@
       'editor.resetBtn': 'Resetar capa',
       'editor.replaceBtn': 'Trocar imagem',
       'editor.removeBtn': 'Remover capa',
+      'editor.downloadCoverBtn': 'Baixar esta capa (PNG)',
+      'editor.downloadCoverTitle': 'Exportar esta capa individual em PNG já com os ajustes aplicados',
 
       // Seção 4: Ajustes Finos
       'fine.title': '4. Ajustes Finos',
@@ -148,6 +160,9 @@
       'toast.colorAppliedAll': 'Cor e nitidez aplicadas em {n} capas!',
       'toast.colorApplyNeedMore': 'Adicione pelo menos 2 capas na grade para copiar a cor.',
       'toast.coverReset': 'Ajustes da capa #{n} restaurados ao padrão!',
+      'toast.coverDownloaded': 'Capa "{name}" baixada em {format}!',
+      'toast.editorCoverDownloaded': 'Capa #{n} ajustada baixada em PNG!',
+      'toast.coverDownloadError': 'Não foi possível baixar esta capa. Tente novamente.',
     },
 
     en: {
@@ -190,7 +205,17 @@
       'library.categoryGeneral': 'General',
       'library.cardAddAria': 'Add cover {name} to grid',
       'library.cardRemoveAria': 'Remove cover {name} from slot #{n}',
+      'library.cardDownloadAria': 'Preview and download cover {name}',
+      'library.cardDownloadTitle': 'Preview and download {name} (PNG / JPG)',
       'library.slotBadgeTitle': 'Selected in slot #{n} (tap to remove)',
+      'library.modalDialogAria': 'Preview and download cover',
+      'library.modalCloseAria': 'Close cover preview',
+      'library.modalInSlotBadge': 'In grid #{n}',
+      'library.modalFormatHint': 'Compatible with Android/iOS gallery, CapCut, Avee Player, and PicsArt.',
+      'library.modalDownloadPng': 'Download PNG',
+      'library.modalDownloadJpg': 'Download JPG',
+      'library.modalAddToThumb': 'Add to Thumb',
+      'library.modalRemoveFromThumb': 'Remove from Thumb',
       'library.loading': 'Loading cover library...',
       'library.errorTitle': 'Could not load the cover catalog.',
       'library.errorHint': 'Check your connection or open the project via a local server (HTTP/HTTPS).',
@@ -246,6 +271,8 @@
       'editor.resetBtn': 'Reset cover',
       'editor.replaceBtn': 'Replace image',
       'editor.removeBtn': 'Remove cover',
+      'editor.downloadCoverBtn': 'Download this cover (PNG)',
+      'editor.downloadCoverTitle': 'Export this individual cover as PNG with current adjustments applied',
 
       // Section 4: Fine Tuning
       'fine.title': '4. Fine Tuning',
@@ -296,6 +323,9 @@
       'toast.colorAppliedAll': 'Color and sharpness applied to {n} covers!',
       'toast.colorApplyNeedMore': 'Add at least 2 covers to the grid to copy color settings.',
       'toast.coverReset': 'Cover #{n} adjustments reset to default!',
+      'toast.coverDownloaded': 'Cover "{name}" downloaded as {format}!',
+      'toast.editorCoverDownloaded': 'Adjusted cover #{n} downloaded as PNG!',
+      'toast.coverDownloadError': 'Could not download this cover. Please try again.',
     },
   };
 

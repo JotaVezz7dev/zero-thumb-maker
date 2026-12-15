@@ -1,4 +1,4 @@
-const APP_CACHE_NAME = 'zero-thumb-pwa-v3';
+const APP_CACHE_NAME = 'zero-thumb-pwa-v4';
 const COVERS_CACHE_NAME = 'zero-thumb-covers-v1';
 const VALID_CACHES = [APP_CACHE_NAME, COVERS_CACHE_NAME];
 

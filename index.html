@@ -800,66 +800,82 @@
 
       <!-- Corpo Rolável: Mini-Preview + Phonk Boost + Ações Rápidas + 7 Sliders -->
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
-        <!-- Bloco Superior: Mini-Preview Ao Vivo + Preset Phonk Boost + Trocar/Remover -->
-        <div class="flex items-stretch gap-3 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#242432] rounded-xl p-2.5">
-          <div class="relative w-24 sm:w-28 shrink-0 rounded-lg overflow-hidden bg-black border border-zinc-300 dark:border-[#2d2d3d] flex items-center justify-center">
-            <canvas
-              id="editorMiniCanvas"
-              width="253"
-              height="282"
-              class="w-full h-auto block"
-            ></canvas>
-            <span
-              id="editorPreviewSlotBadge"
-              class="pointer-events-none absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-bold leading-none border border-white/15"
-            >
-              Espaço #1
-            </span>
-          </div>
-
-          <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
-            <!-- Preset 1-clique: Phonk Boost -->
-            <button
-              id="editorPhonkBoostBtn"
-              type="button"
-              class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white text-left shadow-md shadow-purple-600/20 active:scale-[0.98] transition-all"
-            >
-              <span class="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
-                </svg>
-                <span data-i18n="editor.phonkBoostBtn">Phonk Boost</span>
-              </span>
-              <span data-i18n="editor.phonkBoostDesc" class="block text-[10px] font-medium text-purple-100/90 mt-0.5 leading-tight">
-                1-clique: +contraste, cor vibrante e nitidez
-              </span>
-            </button>
-
-            <!-- Ações rápidas da capa: Trocar imagem | Remover capa -->
-            <div class="grid grid-cols-2 gap-1.5">
-              <button
-                id="editorReplaceBtn"
-                type="button"
-                class="py-2 px-2 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-800 dark:bg-[#191924] dark:hover:bg-[#232333] dark:border-[#2e2e40] dark:text-zinc-200 text-[11px] font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1"
+        <!-- Bloco Superior: Mini-Preview Ao Vivo + Preset Phonk Boost + Trocar/Remover + Baixar Capa -->
+        <div class="space-y-2 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#242432] rounded-xl p-2.5">
+          <div class="flex items-stretch gap-3">
+            <div class="relative w-24 sm:w-28 shrink-0 rounded-lg overflow-hidden bg-black border border-zinc-300 dark:border-[#2d2d3d] flex items-center justify-center">
+              <canvas
+                id="editorMiniCanvas"
+                width="253"
+                height="282"
+                class="w-full h-auto block"
+              ></canvas>
+              <span
+                id="editorPreviewSlotBadge"
+                class="pointer-events-none absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-bold leading-none border border-white/15"
               >
-                <svg class="w-3.5 h-3.5 shrink-0 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4" />
-                </svg>
-                <span data-i18n="editor.replaceBtn" class="truncate">Trocar imagem</span>
+                Espaço #1
+              </span>
+            </div>
+
+            <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+              <!-- Preset 1-clique: Phonk Boost -->
+              <button
+                id="editorPhonkBoostBtn"
+                type="button"
+                class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white text-left shadow-md shadow-purple-600/20 active:scale-[0.98] transition-all"
+              >
+                <span class="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
+                  </svg>
+                  <span data-i18n="editor.phonkBoostBtn">Phonk Boost</span>
+                </span>
+                <span data-i18n="editor.phonkBoostDesc" class="block text-[10px] font-medium text-purple-100/90 mt-0.5 leading-tight">
+                  1-clique: +contraste, cor vibrante e nitidez
+                </span>
               </button>
 
-              <button
-                id="editorRemoveBtn"
-                type="button"
-                class="py-2 px-2 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:border-red-500/30 dark:text-red-300 text-[11px] font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1"
-              >
-                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-                <span data-i18n="editor.removeBtn" class="truncate">Remover capa</span>
-              </button>
+              <!-- Ações rápidas da capa: Trocar imagem | Remover capa -->
+              <div class="grid grid-cols-2 gap-1.5">
+                <button
+                  id="editorReplaceBtn"
+                  type="button"
+                  class="py-2 px-2 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-800 dark:bg-[#191924] dark:hover:bg-[#232333] dark:border-[#2e2e40] dark:text-zinc-200 text-[11px] font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1"
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4" />
+                  </svg>
+                  <span data-i18n="editor.replaceBtn" class="truncate">Trocar imagem</span>
+                </button>
+
+                <button
+                  id="editorRemoveBtn"
+                  type="button"
+                  class="py-2 px-2 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:border-red-500/30 dark:text-red-300 text-[11px] font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1"
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  <span data-i18n="editor.removeBtn" class="truncate">Remover capa</span>
+                </button>
+              </div>
             </div>
           </div>
+
+          <!-- Botão discreto Fase 4: Baixar esta capa ajustada em PNG -->
+          <button
+            id="editorDownloadCoverBtn"
+            type="button"
+            data-i18n-title="editor.downloadCoverTitle"
+            title="Exportar esta capa individual em PNG já com os ajustes aplicados"
+            class="w-full py-2 px-3 rounded-lg bg-white hover:bg-emerald-50 border border-zinc-300 hover:border-emerald-400 text-zinc-800 hover:text-emerald-800 dark:bg-[#161620] dark:hover:bg-emerald-500/15 dark:border-[#2a2a3a] dark:hover:border-emerald-400/40 dark:text-zinc-200 dark:hover:text-emerald-300 text-xs font-semibold transition-all active:scale-[0.99] flex items-center justify-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+            </svg>
+            <span data-i18n="editor.downloadCoverBtn" class="truncate">Baixar esta capa (PNG)</span>
+          </button>
         </div>
 
         <!-- Grupo 1: Cor e Nitidez -->
@@ -1052,6 +1068,115 @@
         </button>
       </div>
     </aside>
+  </div>
+
+  <!-- Modal de Visualização Ampliada e Download de Capa Individual (Fase 4) -->
+  <div
+    id="coverPreviewModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="coverModalTitle"
+    data-i18n-aria-label="library.modalDialogAria"
+    aria-label="Visualizar e baixar capa"
+    class="hidden fixed inset-0 z-[45] flex items-center justify-center p-3 sm:p-5"
+  >
+    <!-- Backdrop fechável ao clicar fora -->
+    <div
+      id="coverModalBackdrop"
+      class="fixed inset-0 bg-black/75 backdrop-blur-[3px] transition-opacity"
+    ></div>
+
+    <!-- Card do Modal -->
+    <div
+      class="relative z-10 w-full max-w-sm sm:max-w-[420px] max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#14141b] border border-zinc-200 dark:border-[#272733] shadow-2xl p-4 sm:p-5 space-y-3.5 transition-colors"
+    >
+      <!-- Cabeçalho: Categoria + Selo de Slot + Nome do Phonk + Botão X -->
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0 space-y-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span
+              id="coverModalCategoryBadge"
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-300 dark:bg-purple-500/20 dark:text-purple-200 dark:border-purple-400/35"
+            ></span>
+            <span
+              id="coverModalSlotBadge"
+              class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-400/35"
+            ></span>
+          </div>
+          <h3
+            id="coverModalTitle"
+            class="text-base sm:text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white leading-snug break-words"
+          ></h3>
+        </div>
+
+        <button
+          id="coverModalCloseBtn"
+          type="button"
+          data-i18n-title="library.modalCloseAria"
+          data-i18n-aria-label="library.modalCloseAria"
+          title="Fechar visualização da capa"
+          aria-label="Fechar visualização da capa"
+          class="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-[#1e1e2b] dark:hover:bg-[#29293a] dark:text-zinc-300 flex items-center justify-center text-lg font-bold transition-colors shrink-0"
+        >
+          ×
+        </button>
+      </div>
+
+      <!-- Preview Ampliado 1:1 com Bordas Arredondadas -->
+      <div
+        class="relative w-full max-w-[300px] sm:max-w-[340px] mx-auto aspect-square rounded-2xl overflow-hidden bg-zinc-100 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#272733] shadow-md"
+      >
+        <img
+          id="coverModalImg"
+          crossorigin="anonymous"
+          alt=""
+          class="w-full h-full object-cover block select-none"
+        />
+      </div>
+
+      <!-- Aviso de Compatibilidade Mobile e Editores -->
+      <p
+        data-i18n="library.modalFormatHint"
+        class="text-[11px] text-center text-zinc-600 dark:text-zinc-400 leading-relaxed"
+      >
+        Compatível com galeria Android/iOS, CapCut, Avee Player e PicsArt.
+      </p>
+
+      <!-- Botões de Download (PNG Principal + JPG Secundário) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button
+          id="coverModalDownloadPngBtn"
+          type="button"
+          class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 dark:hover:bg-emerald-400 active:scale-[0.99] text-zinc-950 font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+        >
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span data-i18n="library.modalDownloadPng">Baixar PNG</span>
+        </button>
+
+        <button
+          id="coverModalDownloadJpgBtn"
+          type="button"
+          class="w-full py-3 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-300 dark:bg-[#1b1b25] dark:hover:bg-[#242433] dark:text-white dark:border-[#2f2f3f] active:scale-[0.99] font-semibold text-sm transition-all flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+          </svg>
+          <span data-i18n="library.modalDownloadJpg">Baixar JPG</span>
+        </button>
+      </div>
+
+      <!-- Botão de Ação Rápida: Adicionar à Thumb / Remover da Thumb -->
+      <button
+        id="coverModalToggleGridBtn"
+        type="button"
+        class="w-full py-2.5 px-4 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/30 text-purple-800 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 dark:border-purple-400/35 dark:text-purple-200 font-bold text-xs sm:text-sm transition-all active:scale-[0.99] flex items-center justify-center gap-2"
+      >
+        <span id="coverModalToggleGridIcon" class="inline-flex items-center justify-center shrink-0" aria-hidden="true"></span>
+        <span id="coverModalToggleGridLabel" data-i18n="library.modalAddToThumb">Adicionar à Thumb</span>
+      </button>
+    </div>
   </div>
 
   <!-- Toast de Feedback Visual -->

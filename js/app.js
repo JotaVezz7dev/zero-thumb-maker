@@ -1671,6 +1671,39 @@
     return true;
   }
 
+  /**
+   * Renderiza a capa individual de um slot ocupado em alta definição (1:1 até 1080px)
+   * aplicando todos os ajustes não-destrutivos (brilho, contraste, saturação, nitidez, zoom e posição X/Y)
+   * em um <canvas> offscreen dedicado sem alterar o cache da grade 1280x720.
+   */
+  function renderSlotHighResCanvas(index, maxSide = 1080) {
+    if (typeof index !== 'number' || index < 0 || index >= TOTAL_SLOTS) {
+      return null;
+    }
+    const slot = state.slots[index];
+    if (!slot || !slot.img) return null;
+
+    const imgW = slot.img.naturalWidth || slot.img.width;
+    const imgH = slot.img.naturalHeight || slot.img.height;
+    if (!imgW || !imgH) return null;
+
+    const baseSide = Math.min(imgW, imgH);
+    const side = Math.max(1, Math.min(maxSide, baseSide));
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = side;
+    exportCanvas.height = side;
+
+    renderAdjustedImageToCanvas(
+      exportCanvas,
+      slot.img,
+      slot.adjustments,
+      side,
+      side
+    );
+
+    return exportCanvas;
+  }
+
   function setSlotEditHandler(fn) {
     slotEditHandler = typeof fn === 'function' ? fn : null;
   }
@@ -1708,6 +1741,7 @@
     triggerReplaceSlotImage,
     clearSlot,
     renderSlotPreview,
+    renderSlotHighResCanvas,
     setSlotEditHandler,
     setActiveEditorSlot,
   };

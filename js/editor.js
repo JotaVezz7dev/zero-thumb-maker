@@ -35,6 +35,7 @@
   const phonkBoostBtn = document.getElementById('editorPhonkBoostBtn');
   const replaceBtn = document.getElementById('editorReplaceBtn');
   const removeBtn = document.getElementById('editorRemoveBtn');
+  const downloadCoverBtn = document.getElementById('editorDownloadCoverBtn');
   const applyColorAllBtn = document.getElementById('editorApplyColorAllBtn');
   const resetBtn = document.getElementById('editorResetBtn');
 
@@ -61,6 +62,7 @@
     isOpen: false,
     slotIndex: null,
     miniRafId: null,
+    isExportingCover: false,
   };
 
   // =========================================================
@@ -239,7 +241,13 @@
     }
 
     modalEl.classList.add('hidden');
-    document.body.classList.remove('overflow-hidden', 'lg:overflow-auto');
+    const previewModal = document.getElementById('coverPreviewModal');
+    const isPreviewOpen = previewModal && !previewModal.classList.contains('hidden');
+    if (!isPreviewOpen) {
+      document.body.classList.remove('overflow-hidden', 'lg:overflow-auto');
+    } else {
+      document.body.classList.remove('lg:overflow-auto');
+    }
     app.setActiveEditorSlot(null);
   }
 
@@ -414,6 +422,123 @@
     });
   }
 
+  function buildEditorCoverFilename(rawName, slotNumber) {
+    const slug = String(rawName || '')
+      .replace(/\.[a-z0-9]{2,5}$/i, '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 64);
+
+    return `${slug || `capa-${slotNumber}`}.png`;
+  }
+
+  function downloadPngFromCanvas(exportCanvas, filename) {
+    return new Promise((resolve, reject) => {
+      const fallbackWithDataUrl = () => {
+        try {
+          const dataUrl = exportCanvas.toDataURL('image/png');
+          const link = document.createElement('a');
+          link.href = dataUrl;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          resolve();
+        } catch (err) {
+          reject(err);
+        }
+      };
+
+      if (typeof exportCanvas.toBlob === 'function') {
+        try {
+          exportCanvas.toBlob((blob) => {
+            if (!blob) {
+              fallbackWithDataUrl();
+              return;
+            }
+            try {
+              const objectUrl = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = objectUrl;
+              link.download = filename;
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              setTimeout(() => {
+                try {
+                  URL.revokeObjectURL(objectUrl);
+                } catch (_) {
+                  // Ignora erro caso já tenha sido revogado
+                }
+              }, 2000);
+              resolve();
+            } catch (_) {
+              fallbackWithDataUrl();
+            }
+          }, 'image/png');
+        } catch (_) {
+          fallbackWithDataUrl();
+        }
+      } else {
+        fallbackWithDataUrl();
+      }
+    });
+  }
+
+  if (downloadCoverBtn) {
+    downloadCoverBtn.addEventListener('click', async () => {
+      if (
+        !editorState.isOpen ||
+        editorState.slotIndex === null ||
+        editorState.isExportingCover
+      ) {
+        return;
+      }
+
+      const targetIdx = editorState.slotIndex;
+      const slotData = app.getSlotData(targetIdx);
+      if (
+        !slotData ||
+        !slotData.occupied ||
+        typeof app.renderSlotHighResCanvas !== 'function'
+      ) {
+        return;
+      }
+
+      editorState.isExportingCover = true;
+      downloadCoverBtn.disabled = true;
+      downloadCoverBtn.classList.add('opacity-60', 'pointer-events-none');
+
+      let exportCanvas = null;
+      try {
+        exportCanvas = app.renderSlotHighResCanvas(targetIdx);
+        if (!exportCanvas) {
+          throw new Error('Failed to render adjusted cover canvas');
+        }
+
+        const filename = buildEditorCoverFilename(slotData.name, targetIdx + 1);
+        await downloadPngFromCanvas(exportCanvas, filename);
+        app.showToast(
+          translate('toast.editorCoverDownloaded', { n: targetIdx + 1 })
+        );
+      } catch (err) {
+        console.error('Erro ao baixar capa ajustada do editor:', err);
+        app.showToast(translate('toast.coverDownloadError'));
+      } finally {
+        if (exportCanvas) {
+          exportCanvas.width = 1;
+          exportCanvas.height = 1;
+        }
+        editorState.isExportingCover = false;
+        downloadCoverBtn.disabled = false;
+        downloadCoverBtn.classList.remove('opacity-60', 'pointer-events-none');
+      }
+    });
+  }
+
   // Fechamento por botão, backdrop e tecla Escape
   if (closeBtn) closeBtn.addEventListener('click', closeEditor);
   if (doneBtn) doneBtn.addEventListener('click', closeEditor);
@@ -421,6 +546,10 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && editorState.isOpen) {
+      const previewModal = document.getElementById('coverPreviewModal');
+      if (previewModal && !previewModal.classList.contains('hidden')) {
+        return;
+      }
       closeEditor();
     }
   });
