@@ -54,18 +54,6 @@
     "file": "./capas/viral/acido-3.webp"
   },
   {
-    "id": "viral-anime-titties",
-    "name": "ANIME TITTIES",
-    "category": "Viral",
-    "file": "./capas/viral/anime-titties.webp"
-  },
-  {
-    "id": "viral-big-win",
-    "name": "BIG WIN",
-    "category": "Viral",
-    "file": "./capas/viral/big-win.webp"
-  },
-  {
     "id": "viral-clima-lindo",
     "name": "CLIMA LINDO",
     "category": "Viral",
@@ -124,18 +112,6 @@
     "name": "GROK",
     "category": "Viral",
     "file": "./capas/viral/grok.webp"
-  },
-  {
-    "id": "viral-h3n7ai-h4ven",
-    "name": "H3N7AI H4VEN",
-    "category": "Viral",
-    "file": "./capas/viral/h3n7ai-h4ven.webp"
-  },
-  {
-    "id": "viral-haha",
-    "name": "HAHA",
-    "category": "Viral",
-    "file": "./capas/viral/haha.webp"
   },
   {
     "id": "viral-heavenly-jumpstyle",
@@ -376,12 +352,6 @@
     "name": "VAI VAI TRAIR",
     "category": "Viral",
     "file": "./capas/viral/vai-vai-trair.webp"
-  },
-  {
-    "id": "viral-velocity",
-    "name": "VELOCITY",
-    "category": "Viral",
-    "file": "./capas/viral/velocity.webp"
   },
   {
     "id": "viral-vem-no-pique",
