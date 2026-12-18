@@ -1,5 +1,11 @@
 [
   {
+    "id": "natal-christmas-funk",
+    "name": "CHRISTMAS FUNK",
+    "category": "Natal",
+    "file": "./capas/natal/christmas-funk.webp"
+  },
+  {
     "id": "natal-christmas-kids-funk",
     "name": "CHRISTMAS KIDS FUNK",
     "category": "Natal",
@@ -22,6 +28,18 @@
     "name": "LAST CHRISTMAS FUNK",
     "category": "Natal",
     "file": "./capas/natal/last-christmas-funk.webp"
+  },
+  {
+    "id": "natal-montagem-christmas",
+    "name": "MONTAGEM CHRISTMAS",
+    "category": "Natal",
+    "file": "./capas/natal/montagem-christmas.webp"
+  },
+  {
+    "id": "natal-montagem-degelo",
+    "name": "MONTAGEM DEGELO",
+    "category": "Natal",
+    "file": "./capas/natal/montagem-degelo.webp"
   },
   {
     "id": "natal-ritmo-natalino",
