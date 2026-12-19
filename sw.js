@@ -1,4 +1,4 @@
-const APP_CACHE_NAME = 'zero-thumb-pwa-v5';
+const APP_CACHE_NAME = 'zero-thumb-pwa-v6';
 const COVERS_CACHE_NAME = 'zero-thumb-covers-v1';
 const VALID_CACHES = [APP_CACHE_NAME, COVERS_CACHE_NAME];
 
@@ -11,11 +11,20 @@ const PRECACHE_ASSETS = [
   './js/app.js',
   './js/editor.js',
   './js/library.js',
+  './js/preferences.js',
+  './js/drafts.js',
+  './js/youtube-kit.js',
+  './assets/ui/logo-sidebar.jpg',
+];
+
+const OPTIONAL_PRECACHE_ASSETS = [
+  './capas/capas.json',
+  './assets/ui/logo-rodape.png',
+  './assets/ui/icon-discord.png',
+  './assets/ui/icon-youtube.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];
-
-const OPTIONAL_PRECACHE_ASSETS = ['./capas/capas.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -78,7 +87,7 @@ function isOptionalUiAssetRequest(url) {
 }
 
 /**
- * Identifica HTML, JS (incluindo ./js/config.js, ./js/editor.js e ./js/library.js), CSS, Manifest e JSON
+ * Identifica HTML, JS, CSS, Manifest e JSON para estratégia Network-First
  */
 function isNetworkFirstTarget(request, url) {
   if (request.mode === 'navigate') return true;

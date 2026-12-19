@@ -119,7 +119,7 @@
   }
 
   const state = {
-    // Cada slot guarda { img: HTMLImageElement, src: string, name: string, libraryId?: string|null, source?: string, adjustments: Object, _renderCache?: Object|null } ou null
+    // Cada slot guarda { img, src, filePath?, blob?, dataUrl?, name, libraryId?, source?, adjustments, _renderCache? } ou null
     slots: Array(TOTAL_SLOTS).fill(null),
     title: 'TOP 10 CHRISTMAS PHONK/FUNK 2026',
     fontFamily: 'Anton',
@@ -127,6 +127,8 @@
     bannerHeight: 148,    // 110px a 200px
     gap: 4,               // 0px a 10px
     bannerTheme: 'white', // 'white' (Faixa Branca + Preto) | 'black' (Faixa Preta + Branco)
+    defaultBannerTheme: 'white', // Aplicado ao iniciar / limpar todas (Preferências Fase 5B)
+    jpgQuality: 92,       // 70% a 98% (Preferências Fase 5B)
     showYtBadge: true,
     swapMode: false,
     swapSourceIndex: null,
@@ -136,13 +138,71 @@
     activeView: 'studio', // 'studio' | 'library' | 'kit' | 'drafts' | 'preferences'
     sidebarCollapsed: false,
     activeInfoModalKey: null,
+    socialOverride: {
+      youtubeUrl: '',
+      discordUrl: '',
+      spotifyUrl: '',
+    },
   };
 
   const slotChangeListeners = [];
+  const studioStateListeners = [];
+  const socialLinksListeners = [];
+  const pwaStateListeners = [];
+  const socialHrefUpdaters = [];
   let slotEditHandler = null;
   let editorCloseHandler = null;
   let rafRenderId = null;
   let deferredInstallPrompt = null;
+
+  function getStudioStateSnapshot() {
+    return {
+      title: state.title,
+      bannerTheme: state.bannerTheme,
+      defaultBannerTheme: state.defaultBannerTheme,
+      jpgQuality: state.jpgQuality,
+      showYtBadge: state.showYtBadge,
+      uiTheme: state.uiTheme,
+      activeView: state.activeView,
+      fontFamily: state.fontFamily,
+      fontScale: state.fontScale,
+      bannerHeight: state.bannerHeight,
+      gap: state.gap,
+    };
+  }
+
+  function notifyStudioStateChanged() {
+    const snap = getStudioStateSnapshot();
+    studioStateListeners.forEach((fn) => {
+      try {
+        fn(snap);
+      } catch (err) {
+        console.error('Erro em listener de estado do Estúdio:', err);
+      }
+    });
+  }
+
+  function notifySocialLinksChanged() {
+    const links = getEffectiveSocialLinks();
+    socialLinksListeners.forEach((fn) => {
+      try {
+        fn(links);
+      } catch (err) {
+        console.error('Erro em listener de links sociais:', err);
+      }
+    });
+  }
+
+  function notifyPwaStateChanged() {
+    const pwaSnap = getPwaInstallState();
+    pwaStateListeners.forEach((fn) => {
+      try {
+        fn(pwaSnap);
+      } catch (err) {
+        console.error('Erro em listener de PWA:', err);
+      }
+    });
+  }
 
   // =========================================================
   // 2. REFERÊNCIAS DE ELEMENTOS DO DOM
@@ -256,6 +316,7 @@
     }
 
     updateThemeToggleA11y();
+    notifyStudioStateChanged();
   }
 
   if (themeToggleBtn) {
@@ -335,25 +396,35 @@
       currentViewSubtitleEl.textContent = translate(subKey);
     }
 
-    // Botões da Sidebar Desktop
+    // Botões da Sidebar Desktop — SEMPRE flex items-center gap-3 à esquerda, badges com ml-auto
     document.querySelectorAll('.sidebar-nav-btn[data-nav-view]').forEach((btn) => {
       const isActive = btn.getAttribute('data-nav-view') === view;
       if (isActive) {
         btn.setAttribute('aria-current', 'page');
         btn.className =
-          'sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold bg-zinc-900 text-white dark:bg-white dark:text-[#09090b] shadow-sm transition-all';
+          'sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center gap-3 text-xs sm:text-sm font-extrabold bg-zinc-900 text-white dark:bg-white dark:text-[#09090b] shadow-sm transition-all';
       } else {
         btn.removeAttribute('aria-current');
         btn.className =
-          'sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#16161a] transition-all';
+          'sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center gap-3 text-xs sm:text-sm font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#16161a] transition-all';
       }
 
-      // Ajusta contraste do badge interno da Biblioteca na sidebar quando ativo/inativo
+      // Ajusta contraste dos contadores (Biblioteca e Rascunhos) quando ativo/inativo
       const libCountEl = btn.querySelector('#sidebarLibraryCountBadge');
       if (libCountEl) {
         libCountEl.className = isActive
-          ? 'sidebar-expanded-only px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none bg-white/20 text-white dark:bg-zinc-900/15 dark:text-[#09090b] shrink-0'
-          : 'sidebar-expanded-only px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none bg-zinc-200/80 text-zinc-700 dark:bg-[#27272a] dark:text-zinc-300 shrink-0';
+          ? 'sidebar-expanded-only ml-auto px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none bg-white/20 text-white dark:bg-zinc-900/15 dark:text-[#09090b] shrink-0'
+          : 'sidebar-expanded-only ml-auto px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none bg-zinc-200/80 text-zinc-700 dark:bg-[#27272a] dark:text-zinc-300 shrink-0';
+      }
+
+      const draftsCountEl = btn.querySelector('#sidebarDraftsCountBadge');
+      if (draftsCountEl) {
+        const wasHidden = draftsCountEl.classList.contains('hidden');
+        draftsCountEl.className =
+          (wasHidden ? 'hidden ' : '') +
+          (isActive
+            ? 'sidebar-expanded-only ml-auto px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none bg-white/20 text-white dark:bg-zinc-900/15 dark:text-[#09090b] shrink-0'
+            : 'sidebar-expanded-only ml-auto px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none bg-zinc-200/80 text-zinc-700 dark:bg-[#27272a] dark:text-zinc-300 shrink-0');
       }
     });
 
@@ -394,6 +465,7 @@
       if (nextView === 'studio') {
         renderCanvas(false);
       }
+      notifyStudioStateChanged();
     }
   }
 
@@ -420,6 +492,19 @@
     return `./${clean}`;
   }
 
+  function getAlternateImageExtPath(safePath) {
+    if (/\.jpe?g$/i.test(safePath)) {
+      return safePath.replace(/\.jpe?g$/i, '.png');
+    }
+    if (/\.png$/i.test(safePath)) {
+      return safePath.replace(/\.png$/i, '.jpg');
+    }
+    return '';
+  }
+
+  /**
+   * Carrega logo (aceitando .jpg ou .png automaticamente) e exibe fallback "z0" se falhar
+   */
   function setupLogoWithFallback(imgId, fallbackId, rawPath) {
     const imgEl = document.getElementById(imgId);
     const fallbackEl = document.getElementById(fallbackId);
@@ -432,6 +517,9 @@
       return;
     }
 
+    const altPath = getAlternateImageExtPath(safePath);
+    let triedAlternate = false;
+
     imgEl.onload = () => {
       if (imgEl.naturalWidth > 0) {
         imgEl.classList.remove('hidden');
@@ -443,11 +531,45 @@
     };
 
     imgEl.onerror = () => {
+      if (!triedAlternate && altPath && altPath !== safePath) {
+        triedAlternate = true;
+        imgEl.src = altPath;
+        return;
+      }
       imgEl.classList.add('hidden');
       fallbackEl.classList.remove('hidden');
     };
 
     imgEl.src = safePath;
+  }
+
+  function getBaseConfigSocialLinks() {
+    const base = (window.ZERO_CONFIG && window.ZERO_CONFIG.social) || {};
+    return {
+      youtubeUrl: String(base.youtubeUrl || '').trim(),
+      discordUrl: String(base.discordUrl || '').trim(),
+      spotifyUrl: String(base.spotifyUrl || '').trim(),
+    };
+  }
+
+  function getEffectiveSocialLinks() {
+    const base = getBaseConfigSocialLinks();
+    const ov = state.socialOverride || {};
+    return {
+      youtubeUrl: String(ov.youtubeUrl || '').trim() || base.youtubeUrl,
+      discordUrl: String(ov.discordUrl || '').trim() || base.discordUrl,
+      spotifyUrl: String(ov.spotifyUrl || '').trim() || base.spotifyUrl,
+    };
+  }
+
+  function setSocialLinksOverride(linksObj = {}) {
+    state.socialOverride = {
+      youtubeUrl: String(linksObj.youtubeUrl || '').trim(),
+      discordUrl: String(linksObj.discordUrl || '').trim(),
+      spotifyUrl: String(linksObj.spotifyUrl || '').trim(),
+    };
+    socialHrefUpdaters.forEach((fn) => fn());
+    notifySocialLinksChanged();
   }
 
   function setupSocialButton({
@@ -483,10 +605,10 @@
       probe.src = safeIconPath;
     }
 
-    // 2. Configura link externo ou toast caso vazio em window.ZERO_CONFIG
-    const applyHrefFromConfig = () => {
-      const socialCfg = (window.ZERO_CONFIG && window.ZERO_CONFIG.social) || {};
-      const url = String(socialCfg[configKey] || '').trim();
+    // 2. Configura link externo combinando Preferências + window.ZERO_CONFIG
+    const applyEffectiveHref = () => {
+      const effective = getEffectiveSocialLinks();
+      const url = String(effective[configKey] || '').trim();
       if (url) {
         linkEl.setAttribute('href', url);
         linkEl.setAttribute('target', '_blank');
@@ -499,10 +621,11 @@
       return url;
     };
 
-    applyHrefFromConfig();
+    socialHrefUpdaters.push(applyEffectiveHref);
+    applyEffectiveHref();
 
     linkEl.addEventListener('click', (e) => {
-      const url = applyHrefFromConfig();
+      const url = applyEffectiveHref();
       if (!url) {
         e.preventDefault();
         showToast(translate(emptyToastKey));
@@ -513,11 +636,19 @@
   function initUiAssetsAndSocial() {
     const cfg = window.ZERO_CONFIG || {};
     const uiAssets = cfg.uiAssets || {};
+    const sidebarLogoPath =
+      uiAssets.logoSidebar || './assets/ui/logo-sidebar.jpg';
 
     setupLogoWithFallback(
       'sidebarLogoImg',
       'sidebarLogoFallback',
-      uiAssets.logoSidebar || './assets/ui/logo-sidebar.png'
+      sidebarLogoPath
+    );
+
+    setupLogoWithFallback(
+      'mobileHeaderLogoImg',
+      'mobileHeaderLogoFallback',
+      sidebarLogoPath
     );
 
     setupLogoWithFallback(
@@ -554,6 +685,38 @@
     );
   }
 
+  function getPwaInstallState() {
+    const standalone = isRunningStandalone();
+    return {
+      isStandalone: standalone,
+      canPrompt: Boolean(deferredInstallPrompt) && !standalone,
+    };
+  }
+
+  async function triggerPwaInstall() {
+    if (isRunningStandalone()) {
+      openInfoModal('install');
+      return { outcome: 'already_installed' };
+    }
+
+    if (deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        return { outcome: (choice && choice.outcome) || 'dismissed' };
+      } catch (_) {
+        return { outcome: 'dismissed' };
+      } finally {
+        deferredInstallPrompt = null;
+        syncInfoModalInstallBtn();
+        notifyPwaStateChanged();
+      }
+    }
+
+    openInfoModal('install');
+    return { outcome: 'manual_guide' };
+  }
+
   function syncInfoModalInstallBtn() {
     if (!infoModalInstallBtn) return;
     const showInstallBtn =
@@ -567,11 +730,13 @@
     e.preventDefault();
     deferredInstallPrompt = e;
     syncInfoModalInstallBtn();
+    notifyPwaStateChanged();
   });
 
   window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
     syncInfoModalInstallBtn();
+    notifyPwaStateChanged();
     showToast(translate('toast.appInstalled'));
     if (state.activeInfoModalKey === 'install') {
       renderInfoModalContent('install');
@@ -580,22 +745,15 @@
 
   if (infoModalInstallBtn) {
     infoModalInstallBtn.addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
-      try {
-        deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice;
-      } catch (_) {
-        // Ignora cancelamento do prompt
-      } finally {
-        deferredInstallPrompt = null;
-        syncInfoModalInstallBtn();
-      }
+      await triggerPwaInstall();
     });
   }
 
   function createParagraph(text, extraClass = '') {
     const p = document.createElement('p');
-    p.className = extraClass || 'text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed';
+    p.className =
+      extraClass ||
+      'text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed';
     p.textContent = text;
     return p;
   }
@@ -642,7 +800,8 @@
       infoModalTitleEl.textContent = translate('infoModal.changelog.title');
 
       const items = [
-        { t: 'infoModal.changelog.v5aTitle', d: 'infoModal.changelog.v5aDesc', highlight: true },
+        { t: 'infoModal.changelog.v5bTitle', d: 'infoModal.changelog.v5bDesc', highlight: true },
+        { t: 'infoModal.changelog.v5aTitle', d: 'infoModal.changelog.v5aDesc', highlight: false },
         { t: 'infoModal.changelog.v4Title', d: 'infoModal.changelog.v4Desc', highlight: false },
         { t: 'infoModal.changelog.v3Title', d: 'infoModal.changelog.v3Desc', highlight: false },
       ];
@@ -794,10 +953,10 @@
     return { rects, bannerY, bannerH };
   }
 
-  /** Carrega um arquivo File como HTMLImageElement de forma segura */
-  function loadImageFromFile(file) {
+  /** Carrega um arquivo File/Blob como HTMLImageElement preservando o Blob original para Rascunhos */
+  function loadImageFromFile(file, overrideName = '') {
     return new Promise((resolve, reject) => {
-      if (!file || !file.type.startsWith('image/')) {
+      if (!file || (file.type && !file.type.startsWith('image/'))) {
         reject(new Error('Invalid file'));
         return;
       }
@@ -807,7 +966,8 @@
         resolve({
           img,
           src: objectUrl,
-          name: file.name,
+          blob: file,
+          name: overrideName || file.name || '',
           libraryId: null,
           source: 'upload',
           adjustments: createDefaultAdjustments(),
@@ -822,10 +982,36 @@
     });
   }
 
+  /** Carrega uma imagem a partir de DataURL (fallback de Rascunhos) */
+  function loadImageFromDataUrl(dataUrl, name = '') {
+    return new Promise((resolve, reject) => {
+      if (!dataUrl) {
+        reject(new Error('Invalid DataURL'));
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        resolve({
+          img,
+          src: dataUrl,
+          dataUrl,
+          name,
+          libraryId: null,
+          source: 'upload',
+          adjustments: createDefaultAdjustments(),
+          _renderCache: null,
+        });
+      };
+      img.onerror = () => reject(new Error('DataURL image load error'));
+      img.src = dataUrl;
+    });
+  }
+
   /** Carrega uma imagem por URL relativa com crossOrigin="anonymous" para exportação segura do Canvas */
   function loadImageFromUrl(url, { name = '', libraryId = null } = {}) {
     return new Promise((resolve, reject) => {
-      if (!url) {
+      const safeUrl = ensureRelativeAssetPath(url, '');
+      if (!safeUrl) {
         reject(new Error('Invalid URL'));
         return;
       }
@@ -834,8 +1020,9 @@
       img.onload = () => {
         resolve({
           img,
-          src: url,
-          name: name || url,
+          src: safeUrl,
+          filePath: safeUrl,
+          name: name || safeUrl,
           libraryId: libraryId || null,
           source: libraryId ? 'library' : 'url',
           adjustments: createDefaultAdjustments(),
@@ -845,7 +1032,7 @@
       img.onerror = () => {
         reject(new Error('Image URL load error'));
       };
-      img.src = url;
+      img.src = safeUrl;
     });
   }
 
@@ -880,12 +1067,12 @@
     };
   }
 
-  /** Retorna um snapshot seguro e imutável dos 10 slots para módulos externos (library.js / editor.js) */
+  /** Retorna um snapshot seguro e imutável dos 10 slots para módulos externos */
   function getSlotsSnapshot() {
     return state.slots.map((_, index) => getSlotData(index));
   }
 
-  /** Notifica ouvintes (como a Biblioteca de Capas) sempre que a grade 0..9 mudar */
+  /** Notifica ouvintes (Biblioteca, Editor, Kit YouTube) sempre que a grade 0..9 mudar */
   function notifySlotsChanged() {
     const snapshot = getSlotsSnapshot();
     slotChangeListeners.forEach((fn) => {
@@ -1615,12 +1802,14 @@
   clearAllBtn.addEventListener('click', () => {
     const hasAny = state.slots.some(Boolean);
     if (!hasAny) {
+      applyBannerTheme(state.defaultBannerTheme);
       showToast(translate('toast.alreadyEmpty'));
       return;
     }
     state.slots.forEach(revokeSlotUrl);
     state.slots = Array(TOTAL_SLOTS).fill(null);
     state.swapSourceIndex = null;
+    applyBannerTheme(state.defaultBannerTheme, { silent: true });
     updateCountersAndUI();
     showToast(translate('toast.allCleared'));
   });
@@ -1653,17 +1842,25 @@
     updateCountersAndUI();
   });
 
+  function setTitle(newTitle) {
+    state.title = String(newTitle || '');
+    if (titleInput && titleInput.value !== state.title) {
+      titleInput.value = state.title;
+    }
+    renderCanvas(false);
+    notifyStudioStateChanged();
+  }
+
   titleInput.addEventListener('input', (e) => {
     state.title = e.target.value;
     renderCanvas(false);
+    notifyStudioStateChanged();
   });
 
   presetBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const preset = btn.getAttribute('data-preset') || '';
-      state.title = preset;
-      titleInput.value = preset;
-      renderCanvas(false);
+      setTitle(preset);
       showToast(translate('toast.titleApplied'));
     });
   });
@@ -1684,10 +1881,11 @@
       // Segue normalmente com fallback caso offline
     }
     renderCanvas(false);
+    notifyStudioStateChanged();
   });
 
   // Seletor Rápido A/B: Faixa Branca (#FFFFFF / #000000) vs Faixa Preta (#000000 / #FFFFFF)
-  function applyBannerTheme(theme) {
+  function applyBannerTheme(theme, options = {}) {
     state.bannerTheme = theme === 'black' ? 'black' : 'white';
     const isWhite = state.bannerTheme === 'white';
 
@@ -1710,6 +1908,18 @@
     }
 
     renderCanvas(false);
+    if (!options.silent) {
+      notifyStudioStateChanged();
+    }
+  }
+
+  function setDefaultBannerTheme(theme, { applyNow = false } = {}) {
+    state.defaultBannerTheme = theme === 'black' ? 'black' : 'white';
+    if (applyNow) {
+      applyBannerTheme(state.defaultBannerTheme);
+    } else {
+      notifyStudioStateChanged();
+    }
   }
 
   themeWhiteBtn.addEventListener('click', () => applyBannerTheme('white'));
@@ -1719,36 +1929,52 @@
     state.fontScale = Number(e.target.value);
     fontScaleVal.textContent = `${state.fontScale}%`;
     renderCanvas(false);
+    notifyStudioStateChanged();
   });
 
   bannerHeightRange.addEventListener('input', (e) => {
     state.bannerHeight = Number(e.target.value);
     bannerHeightVal.textContent = `${state.bannerHeight}px`;
     renderCanvas(false);
+    notifyStudioStateChanged();
   });
 
   gapRange.addEventListener('input', (e) => {
     state.gap = Number(e.target.value);
     gapVal.textContent = `${state.gap}px`;
     renderCanvas(false);
+    notifyStudioStateChanged();
   });
 
-  ytBadgeToggle.addEventListener('click', () => {
-    state.showYtBadge = !state.showYtBadge;
-    ytBadgeToggle.setAttribute('aria-checked', String(state.showYtBadge));
-    if (state.showYtBadge) {
-      ytBadgeToggle.classList.remove('bg-zinc-300', 'dark:bg-zinc-700');
-      ytBadgeToggle.classList.add('bg-emerald-500');
-      ytBadgeKnob.classList.remove('translate-x-0');
-      ytBadgeKnob.classList.add('translate-x-5');
-      ytDurationBadge.classList.remove('hidden');
-    } else {
-      ytBadgeToggle.classList.remove('bg-emerald-500');
-      ytBadgeToggle.classList.add('bg-zinc-300', 'dark:bg-zinc-700');
-      ytBadgeKnob.classList.remove('translate-x-5');
-      ytBadgeKnob.classList.add('translate-x-0');
-      ytDurationBadge.classList.add('hidden');
+  function setShowYtBadge(show) {
+    state.showYtBadge = Boolean(show);
+    if (ytBadgeToggle && ytBadgeKnob) {
+      ytBadgeToggle.setAttribute('aria-checked', String(state.showYtBadge));
+      if (state.showYtBadge) {
+        ytBadgeToggle.classList.remove('bg-zinc-300', 'dark:bg-zinc-700');
+        ytBadgeToggle.classList.add('bg-emerald-500');
+        ytBadgeKnob.classList.remove('translate-x-0');
+        ytBadgeKnob.classList.add('translate-x-5');
+      } else {
+        ytBadgeToggle.classList.remove('bg-emerald-500');
+        ytBadgeToggle.classList.add('bg-zinc-300', 'dark:bg-zinc-700');
+        ytBadgeKnob.classList.remove('translate-x-5');
+        ytBadgeKnob.classList.add('translate-x-0');
+      }
     }
+    if (ytDurationBadge) {
+      ytDurationBadge.classList.toggle('hidden', !state.showYtBadge);
+    }
+    notifyStudioStateChanged();
+  }
+
+  function setJpgQuality(pct) {
+    state.jpgQuality = Math.round(clampNumber(pct, 70, 98, 92));
+    notifyStudioStateChanged();
+  }
+
+  ytBadgeToggle.addEventListener('click', () => {
+    setShowYtBadge(!state.showYtBadge);
   });
 
   // =========================================================
@@ -1775,7 +2001,10 @@
       }
       const filledCount = state.slots.filter(Boolean).length;
       const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';
-      const quality = format === 'jpg' ? 0.92 : undefined;
+      const qualityRatio =
+        format === 'jpg'
+          ? clampNumber(state.jpgQuality, 70, 98, 92) / 100
+          : undefined;
       const filename = buildFilename(format);
 
       renderCanvas(true);
@@ -1784,7 +2013,7 @@
         renderCanvas(false);
 
         if (!blob) {
-          const dataUrl = canvas.toDataURL(mime, quality);
+          const dataUrl = canvas.toDataURL(mime, qualityRatio);
           const link = document.createElement('a');
           link.href = dataUrl;
           link.download = filename;
@@ -1821,7 +2050,7 @@
       };
 
       if (canvas.toBlob) {
-        canvas.toBlob(finishExport, mime, quality);
+        canvas.toBlob(finishExport, mime, qualityRatio);
       } else {
         finishExport(null);
       }
@@ -1844,6 +2073,11 @@
     }
 
     if (e.key === 'Escape') {
+      // 0. Se houver um <dialog> nativo aberto (Rascunhos / Preferências), o navegador lida nativamente
+      if (document.querySelector('dialog[open]')) {
+        return;
+      }
+
       // 1. Modal informativo do rodapé PC
       if (state.activeInfoModalKey) {
         e.preventDefault();
@@ -1878,6 +2112,242 @@
       }
     }
   });
+
+  // =========================================================
+  // 9.5 SERIALIZAÇÃO E RESTAURAÇÃO DE RASCUNHOS (drafts.js)
+  // =========================================================
+
+  function generateMiniPreviewDataUrl(width = 384, height = 216, quality = 0.82) {
+    try {
+      const mini = document.createElement('canvas');
+      mini.width = width;
+      mini.height = height;
+      const mCtx = mini.getContext('2d');
+      if (!mCtx) return '';
+
+      renderCanvas(true);
+      mCtx.imageSmoothingEnabled = true;
+      mCtx.imageSmoothingQuality = 'high';
+      mCtx.drawImage(canvas, 0, 0, width, height);
+      renderCanvas(false);
+
+      const url = mini.toDataURL('image/jpeg', quality);
+      mini.width = 1;
+      mini.height = 1;
+      return url;
+    } catch (_) {
+      renderCanvas(false);
+      return '';
+    }
+  }
+
+  function serializeImageToBlobOrDataUrl(img) {
+    return new Promise((resolve) => {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) {
+          resolve({ blob: null, dataUrl: '' });
+          return;
+        }
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const oCtx = off.getContext('2d');
+        if (!oCtx) {
+          resolve({ blob: null, dataUrl: '' });
+          return;
+        }
+        oCtx.drawImage(img, 0, 0, w, h);
+        const fallbackDataUrl = () => {
+          try {
+            const dUrl = off.toDataURL('image/jpeg', 0.92);
+            off.width = 1;
+            off.height = 1;
+            resolve({ blob: null, dataUrl: dUrl });
+          } catch (_) {
+            off.width = 1;
+            off.height = 1;
+            resolve({ blob: null, dataUrl: '' });
+          }
+        };
+
+        if (typeof off.toBlob === 'function') {
+          off.toBlob(
+            (blob) => {
+              if (blob) {
+                off.width = 1;
+                off.height = 1;
+                resolve({ blob, dataUrl: '' });
+              } else {
+                fallbackDataUrl();
+              }
+            },
+            'image/jpeg',
+            0.92
+          );
+        } else {
+          fallbackDataUrl();
+        }
+      } catch (_) {
+        resolve({ blob: null, dataUrl: '' });
+      }
+    });
+  }
+
+  async function exportProjectForDraft() {
+    const miniPreview = generateMiniPreviewDataUrl(384, 216, 0.82);
+
+    const serializedSlots = await Promise.all(
+      state.slots.map(async (slot) => {
+        if (!slot || !slot.img) return null;
+        const adjustments = sanitizeAdjustments(slot.adjustments);
+
+        // 1. Capa da Biblioteca: guarda caminho relativo e metadados leves
+        if (slot.source === 'library' && slot.libraryId) {
+          return {
+            occupied: true,
+            source: 'library',
+            libraryId: slot.libraryId,
+            file: ensureRelativeAssetPath(slot.filePath || slot.src, ''),
+            name: slot.name || '',
+            adjustments,
+          };
+        }
+
+        // 2. Upload do dispositivo: guarda Blob puro (com fallback automático) + ajustes não-destrutivos
+        if (slot.blob instanceof Blob) {
+          try {
+            const buffer = await slot.blob.arrayBuffer();
+            const pureBlob = new Blob([buffer], {
+              type: slot.blob.type || 'image/png',
+            });
+            return {
+              occupied: true,
+              source: 'upload',
+              libraryId: null,
+              name: slot.name || '',
+              blob: pureBlob,
+              adjustments,
+            };
+          } catch (_) {
+            // Segue para fallback via canvas
+          }
+        }
+
+        if (slot.dataUrl) {
+          return {
+            occupied: true,
+            source: 'upload',
+            libraryId: null,
+            name: slot.name || '',
+            dataUrl: slot.dataUrl,
+            adjustments,
+          };
+        }
+
+        const fallback = await serializeImageToBlobOrDataUrl(slot.img);
+        return {
+          occupied: true,
+          source: 'upload',
+          libraryId: null,
+          name: slot.name || '',
+          blob: fallback.blob || undefined,
+          dataUrl: fallback.dataUrl || undefined,
+          adjustments,
+        };
+      })
+    );
+
+    return {
+      title: state.title,
+      bannerTheme: state.bannerTheme,
+      fontFamily: state.fontFamily,
+      fontScale: state.fontScale,
+      bannerHeight: state.bannerHeight,
+      gap: state.gap,
+      miniPreview,
+      filledCount: serializedSlots.filter(Boolean).length,
+      slots: serializedSlots,
+    };
+  }
+
+  async function loadProjectFromDraft(draftRecord) {
+    if (!draftRecord || typeof draftRecord !== 'object') return false;
+
+    if (typeof editorCloseHandler === 'function') {
+      editorCloseHandler();
+    }
+    state.swapMode = false;
+    state.swapSourceIndex = null;
+
+    // Restaura tipografia, altura da faixa, divisória, título e cor da faixa
+    const validFonts = ['Anton', 'Oswald', 'Bebas Neue', 'Montserrat', 'Impact'];
+    if (draftRecord.fontFamily && validFonts.includes(draftRecord.fontFamily)) {
+      state.fontFamily = draftRecord.fontFamily;
+      if (fontSelect) fontSelect.value = state.fontFamily;
+    }
+
+    state.fontScale = Math.round(
+      clampNumber(draftRecord.fontScale, 60, 115, 95)
+    );
+    if (fontScaleRange) fontScaleRange.value = String(state.fontScale);
+    if (fontScaleVal) fontScaleVal.textContent = `${state.fontScale}%`;
+
+    state.bannerHeight = Math.round(
+      clampNumber(draftRecord.bannerHeight, 110, 200, 148)
+    );
+    if (bannerHeightRange) bannerHeightRange.value = String(state.bannerHeight);
+    if (bannerHeightVal) bannerHeightVal.textContent = `${state.bannerHeight}px`;
+
+    state.gap = Math.round(clampNumber(draftRecord.gap, 0, 10, 4));
+    if (gapRange) gapRange.value = String(state.gap);
+    if (gapVal) gapVal.textContent = `${state.gap}px`;
+
+    state.title = String(draftRecord.title || '');
+    if (titleInput) titleInput.value = state.title;
+
+    applyBannerTheme(draftRecord.bannerTheme === 'black' ? 'black' : 'white', {
+      silent: true,
+    });
+
+    const rawSlots = Array.isArray(draftRecord.slots) ? draftRecord.slots : [];
+    const loadedSlots = await Promise.all(
+      Array.from({ length: TOTAL_SLOTS }, async (_, i) => {
+        const s = rawSlots[i];
+        if (!s || !s.occupied) return null;
+
+        try {
+          let restored = null;
+          if (s.source === 'library' && s.file) {
+            restored = await loadImageFromUrl(s.file, {
+              name: s.name || '',
+              libraryId: s.libraryId || null,
+            });
+          } else if (s.blob instanceof Blob) {
+            restored = await loadImageFromFile(s.blob, s.name || '');
+          } else if (s.dataUrl) {
+            restored = await loadImageFromDataUrl(s.dataUrl, s.name || '');
+          }
+
+          if (restored) {
+            restored.adjustments = sanitizeAdjustments(s.adjustments);
+          }
+          return restored;
+        } catch (err) {
+          console.warn(`Não foi possível restaurar slot #${i + 1} do rascunho:`, err);
+          return null;
+        }
+      })
+    );
+
+    state.slots.forEach(revokeSlotUrl);
+    state.slots = loadedSlots;
+
+    updateCountersAndUI();
+    notifyStudioStateChanged();
+    return true;
+  }
 
   // =========================================================
   // 10. PONTE CONTROLADA PARA A BIBLIOTECA DE CAPAS (library.js)
@@ -2040,6 +2510,39 @@
       const idx = slotChangeListeners.indexOf(listener);
       if (idx !== -1) {
         slotChangeListeners.splice(idx, 1);
+      }
+    };
+  }
+
+  function onStudioStateChange(listener) {
+    if (typeof listener !== 'function') return () => {};
+    studioStateListeners.push(listener);
+    return () => {
+      const idx = studioStateListeners.indexOf(listener);
+      if (idx !== -1) {
+        studioStateListeners.splice(idx, 1);
+      }
+    };
+  }
+
+  function onSocialLinksChange(listener) {
+    if (typeof listener !== 'function') return () => {};
+    socialLinksListeners.push(listener);
+    return () => {
+      const idx = socialLinksListeners.indexOf(listener);
+      if (idx !== -1) {
+        socialLinksListeners.splice(idx, 1);
+      }
+    };
+  }
+
+  function onPwaInstallStateChange(listener) {
+    if (typeof listener !== 'function') return () => {};
+    pwaStateListeners.push(listener);
+    return () => {
+      const idx = pwaStateListeners.indexOf(listener);
+      if (idx !== -1) {
+        pwaStateListeners.splice(idx, 1);
       }
     };
   }
@@ -2225,6 +2728,7 @@
   }
 
   window.ZeroThumbApp = {
+    // API Fases 1 a 5A
     getTotalSlots: () => TOTAL_SLOTS,
     getSlotsSnapshot,
     getEmptySlotsCount: () => state.slots.filter((slot) => !slot).length,
@@ -2252,6 +2756,32 @@
     navigateTo,
     getActiveView: () => state.activeView,
     exportThumbnail,
+
+    // API Fase 5B (Kit YouTube, Rascunhos IndexedDB e Preferências)
+    getUiTheme: () => state.uiTheme,
+    setUiTheme: (theme, persist = true) => applyUiTheme(theme, persist),
+    getTitle: () => state.title,
+    setTitle,
+    getBannerTheme: () => state.bannerTheme,
+    setBannerTheme: (theme) => applyBannerTheme(theme),
+    getDefaultBannerTheme: () => state.defaultBannerTheme,
+    setDefaultBannerTheme,
+    getShowYtBadge: () => state.showYtBadge,
+    setShowYtBadge,
+    getJpgQuality: () => state.jpgQuality,
+    setJpgQuality,
+    onStudioStateChange,
+    getBaseConfigSocialLinks,
+    getEffectiveSocialLinks,
+    setSocialLinksOverride,
+    onSocialLinksChange,
+    getPwaInstallState,
+    triggerPwaInstall,
+    openInfoModal,
+    onPwaInstallStateChange,
+    generateMiniPreviewDataUrl,
+    exportProjectForDraft,
+    loadProjectFromDraft,
   };
 
   // =========================================================
@@ -2274,7 +2804,7 @@
   applySidebarCollapsed(detectSavedSidebarCollapsed(), false);
   syncNavigationUI();
   initUiAssetsAndSocial();
-  applyBannerTheme(state.bannerTheme);
+  applyBannerTheme(state.bannerTheme, { silent: true });
   updateCountersAndUI();
 
   if (document.fonts && document.fonts.ready) {
