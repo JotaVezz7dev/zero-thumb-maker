@@ -1,0 +1,54 @@
+========================================================================
+zERO THUMB MAKER — PASTA DE IMAGENS E ÍCONES DA INTERFACE (./assets/ui/)
+========================================================================
+
+Cole manualmente os seus arquivos PNG dentro desta pasta (./assets/ui/)
+usando EXATAMENTE os nomes abaixo. Não é necessário editar nenhum código
+HTML, CSS ou JavaScript para que as imagens apareçam automaticamente!
+
+Enquanto algum arquivo ainda não estiver nesta pasta, o aplicativo exibe
+automaticamente o selo estilizado "z0 / zERO" e os ícones vetoriais (SVG)
+originais sem nenhuma imagem quebrada.
+
+------------------------------------------------------------------------
+1. LOGOS DO APLICATIVO (PC / DESKTOP)
+------------------------------------------------------------------------
+
+• logo-sidebar.png
+  - Onde aparece: Topo da barra lateral esquerda (Sidebar) no computador.
+  - Formato recomendado: PNG com fundo transparente.
+  - Altura sugerida: 64px a 120px (proporção horizontal ou quadrada).
+
+• logo-rodape.png
+  - Onde aparece: Bloco esquerdo do rodapé exclusivo para computador.
+  - Formato recomendado: PNG com fundo transparente.
+  - Altura sugerida: 64px a 120px.
+
+------------------------------------------------------------------------
+2. ÍCONES DE REDES SOCIAIS (RODAPÉ PC)
+------------------------------------------------------------------------
+
+• icon-discord.png
+  - Onde aparece: Coluna "Social" do rodapé no computador.
+  - IMPORTANTE: Use um PNG BRANCO (#FFFFFF) com FUNDO TRANSPARENTE.
+  - Como funciona: O sistema aplica máscara CSS automática para deixá-lo
+    cinza neutro (#a1a1aa) no estado normal e azul oficial (#5865F2) com
+    brilho azul ao passar o mouse (:hover).
+  - Tamanho sugerido: 64x64px ou 128x128px (quadrado 1:1).
+
+• icon-youtube.png
+  - Onde aparece: Coluna "Social" do rodapé no computador.
+  - IMPORTANTE: Use um PNG BRANCO (#FFFFFF) com FUNDO TRANSPARENTE.
+  - Como funciona: O sistema aplica máscara CSS automática para deixá-lo
+    cinza neutro (#a1a1aa) no estado normal e vermelho oficial (#FF0000)
+    com brilho vermelho ao passar o mouse (:hover).
+  - Tamanho sugerido: 64x64px ou 128x128px (quadrado 1:1).
+
+------------------------------------------------------------------------
+3. COMO CONFIGURAR OS LINKS DO DISCORD E YOUTUBE
+------------------------------------------------------------------------
+
+Abra o arquivo "./js/config.js" em qualquer editor de texto (Bloco de
+Notas ou VS Code) e cole os links oficiais dentro das aspas em:
+  - discordUrl: "https://discord.gg/seu-convite"
+  - youtubeUrl: "https://www.youtube.com/@seu-canal"

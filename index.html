@@ -2,8 +2,8 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" id="metaThemeColor" content="#0b0b0f" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" id="metaThemeColor" content="#09090b" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -11,18 +11,21 @@
 
   <title>zERO Thumb Maker — Montador 1280×720</title>
 
-  <!-- PWA Manifest e Ícones (caminhos relativos para GitHub Pages) -->
+  <!-- PWA Manifest e Ícones (caminhos relativos "./" para GitHub Pages) -->
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
 
-  <!-- Inicialização antecipada do tema (evita flash visual ao recarregar em modo claro) -->
+  <!-- Inicialização antecipada de Tema e Sidebar (evita flash visual ao recarregar) -->
   <script>
     try {
       if (localStorage.getItem('zero_theme') === 'light') {
         document.documentElement.classList.remove('dark');
       } else {
         document.documentElement.classList.add('dark');
+      }
+      if (localStorage.getItem('zero_sidebar_collapsed') === '1') {
+        document.documentElement.setAttribute('data-sidebar', 'collapsed');
       }
     } catch (_) {}
   </script>
@@ -31,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=Montserrat:wght@900&family=Oswald:wght@700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;500;600;700;800;900&family=Montserrat:wght@900&family=Oswald:wght@700&display=swap"
     rel="stylesheet"
   />
 
@@ -46,53 +49,397 @@
             sans: ['Inter', 'system-ui', 'sans-serif'],
           },
           colors: {
-            base: '#0b0b0f',
-            card: '#14141b',
-            stroke: '#272733',
+            base: '#09090b',
+            surface: '#0b0b0d',
+            card: '#111114',
+            elevated: '#16161a',
+            stroke: '#27272a',
           },
         },
       },
     };
   </script>
+
+  <style>
+    /* Layout responsivo da Sidebar fixa no Desktop (lg: >= 1024px) */
+    @media (min-width: 1024px) {
+      #desktopSidebar {
+        width: 240px;
+      }
+      #appMainShell {
+        padding-left: 240px;
+      }
+      html[data-sidebar="collapsed"] #desktopSidebar {
+        width: 76px;
+      }
+      html[data-sidebar="collapsed"] #appMainShell {
+        padding-left: 76px;
+      }
+      html[data-sidebar="collapsed"] .sidebar-expanded-only {
+        display: none !important;
+      }
+      html:not([data-sidebar="collapsed"]) .sidebar-collapsed-only {
+        display: none !important;
+      }
+      html[data-sidebar="collapsed"] .sidebar-nav-btn {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+      html[data-sidebar="collapsed"] #sidebarHeaderInner {
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.5rem;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+      }
+      html[data-sidebar="collapsed"] #sidebarLogoImg {
+        max-width: 44px;
+        max-height: 28px;
+      }
+    }
+
+    /* Scrollbars discretas e contenção de scroll para painéis internos */
+    .studio-scroll {
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(113, 113, 122, 0.45) transparent;
+    }
+    .studio-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .studio-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .studio-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(113, 113, 122, 0.4);
+      border-radius: 9999px;
+    }
+
+    /* Ícones Sociais (PNG com CSS mask-image + fallback SVG com mesmo hover e brilho) */
+    .social-icon-link {
+      color: #71717a;
+      transition: color 0.22s ease, filter 0.22s ease, transform 0.2s ease, border-color 0.22s ease, background-color 0.22s ease;
+    }
+    .dark .social-icon-link {
+      color: #a1a1aa;
+    }
+    .social-icon-mask {
+      display: inline-block;
+      width: 1.25rem;
+      height: 1.25rem;
+      background-color: #71717a;
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      transition: background-color 0.22s ease;
+    }
+    .dark .social-icon-mask {
+      background-color: #a1a1aa;
+    }
+    .social-discord:hover,
+    .social-discord:focus-visible {
+      color: #5865F2;
+      border-color: rgba(88, 101, 242, 0.45);
+    }
+    .social-discord:hover .social-icon-svg,
+    .social-discord:focus-visible .social-icon-svg,
+    .social-discord:hover .social-icon-mask,
+    .social-discord:focus-visible .social-icon-mask {
+      filter: drop-shadow(0 0 8px rgba(88, 101, 242, 0.75));
+    }
+    .social-discord:hover .social-icon-mask,
+    .social-discord:focus-visible .social-icon-mask {
+      background-color: #5865F2;
+    }
+
+    .social-youtube:hover,
+    .social-youtube:focus-visible {
+      color: #FF0000;
+      border-color: rgba(255, 0, 0, 0.45);
+    }
+    .social-youtube:hover .social-icon-svg,
+    .social-youtube:focus-visible .social-icon-svg,
+    .social-youtube:hover .social-icon-mask,
+    .social-youtube:focus-visible .social-icon-mask {
+      filter: drop-shadow(0 0 8px rgba(255, 0, 0, 0.75));
+    }
+    .social-youtube:hover .social-icon-mask,
+    .social-youtube:focus-visible .social-icon-mask {
+      background-color: #FF0000;
+    }
+
+    /* Indicador de foco acessível para navegação via teclado */
+    :where(button, a, input, select):focus-visible {
+      outline: 2px solid #a1a1aa;
+      outline-offset: 2px;
+    }
+  </style>
 </head>
-<body class="bg-[#f4f4f7] dark:bg-[#0b0b0f] text-zinc-900 dark:text-zinc-100 font-sans antialiased min-h-screen overflow-x-hidden selection:bg-purple-500/25 selection:text-purple-950 dark:selection:bg-purple-500/30 dark:selection:text-white transition-colors duration-200">
+<body class="bg-[#f4f4f5] dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 font-sans antialiased min-h-dvh overflow-x-hidden selection:bg-zinc-900 selection:text-white dark:selection:bg-white dark:selection:text-zinc-950 transition-colors duration-200">
 
-  <!-- Container Principal -->
-  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-16 space-y-5">
-
-    <!-- Cabeçalho Compacto -->
-    <header class="flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-zinc-900 to-black border border-zinc-800 dark:border-[#272733] flex items-center justify-center shrink-0 shadow-md dark:shadow-lg dark:shadow-purple-950/20">
-          <span class="text-white font-black tracking-tighter text-base">z0</span>
+  <!-- ===================================================================== -->
+  <!-- SIDEBAR FIXA À ESQUERDA — EXCLUSIVA PARA DESKTOP (lg: >= 1024px)      -->
+  <!-- ===================================================================== -->
+  <aside
+    id="desktopSidebar"
+    class="hidden lg:flex fixed inset-y-0 left-0 z-30 flex-col bg-white dark:bg-[#111114] border-r border-zinc-200 dark:border-[#27272a] transition-[width] duration-200 select-none"
+  >
+    <!-- Topo da Sidebar: Logo (./assets/ui/logo-sidebar.png ou fallback z0) + Botão Recolher -->
+    <div
+      id="sidebarHeaderInner"
+      class="min-h-16 px-3.5 py-2.5 border-b border-zinc-200 dark:border-[#27272a] flex items-center justify-between gap-2"
+    >
+      <button
+        id="sidebarBrandBtn"
+        type="button"
+        data-nav-view="studio"
+        data-i18n-aria-label="header.brand"
+        aria-label="zERO Thumb Maker"
+        class="flex items-center gap-2.5 min-w-0 rounded-xl focus:outline-none group"
+      >
+        <img
+          id="sidebarLogoImg"
+          alt="zERO"
+          class="hidden max-h-8 w-auto max-w-[148px] object-contain"
+        />
+        <div id="sidebarLogoFallback" class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-zinc-900 dark:bg-[#16161a] border border-zinc-800 dark:border-[#27272a] flex items-center justify-center shrink-0 shadow-sm group-hover:border-zinc-500 transition-colors">
+            <span data-i18n="header.logoCode" class="text-white font-black tracking-tighter text-sm">z0</span>
+          </div>
+          <div class="sidebar-expanded-only min-w-0 text-left">
+            <span data-i18n="header.brand" class="block text-sm font-extrabold tracking-tight text-zinc-900 dark:text-white truncate">
+              zERO Thumb Maker
+            </span>
+          </div>
         </div>
+      </button>
+
+      <button
+        id="sidebarToggleBtn"
+        type="button"
+        aria-expanded="true"
+        data-i18n-title="nav.collapseSidebar"
+        data-i18n-aria-label="nav.collapseSidebar"
+        title="Recolher barra lateral"
+        aria-label="Recolher barra lateral"
+        class="w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#16161a] border border-transparent hover:border-zinc-200 dark:hover:border-[#27272a] transition-all shrink-0"
+      >
+        <!-- Ícone quando aberta (recolher) -->
+        <svg class="sidebar-expanded-only w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+        </svg>
+        <!-- Ícone quando recolhida (expandir) -->
+        <svg class="sidebar-collapsed-only w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Menu Principal da Sidebar -->
+    <nav
+      data-i18n-aria-label="nav.primaryAria"
+      aria-label="Navegação principal"
+      class="flex-1 px-2.5 py-3 space-y-1 overflow-y-auto studio-scroll"
+    >
+      <!-- 1. Estúdio -->
+      <button
+        type="button"
+        data-nav-view="studio"
+        data-i18n-title="nav.studio"
+        class="sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center gap-3 text-xs sm:text-sm font-bold transition-all"
+      >
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path stroke-linecap="round" d="M3 12h18" />
+        </svg>
+        <span data-i18n="nav.studio" class="sidebar-expanded-only truncate">Estúdio</span>
+      </button>
+
+      <!-- 2. Biblioteca -->
+      <button
+        type="button"
+        data-nav-view="library"
+        data-i18n-title="nav.library"
+        class="sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold transition-all"
+      >
+        <span class="flex items-center gap-3 min-w-0">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+          </svg>
+          <span data-i18n="nav.library" class="sidebar-expanded-only truncate">Biblioteca</span>
+        </span>
+        <span
+          id="sidebarLibraryCountBadge"
+          class="sidebar-expanded-only px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none bg-zinc-200/80 text-zinc-700 dark:bg-[#27272a] dark:text-zinc-300 shrink-0"
+        >
+          0
+        </span>
+      </button>
+
+      <!-- 3. Kit YouTube (Em breve • 5B) -->
+      <button
+        type="button"
+        data-nav-view="kit"
+        data-i18n-title="nav.kit"
+        class="sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold transition-all"
+      >
+        <span class="flex items-center gap-3 min-w-0">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span data-i18n="nav.kit" class="sidebar-expanded-only truncate">Kit YouTube</span>
+        </span>
+        <span
+          data-i18n="nav.soonBadgeShort"
+          class="sidebar-expanded-only px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider leading-none bg-zinc-100 text-zinc-500 border border-zinc-200 dark:bg-[#16161a] dark:text-zinc-400 dark:border-[#27272a] shrink-0"
+        >
+          5B
+        </span>
+      </button>
+
+      <!-- 4. Rascunhos (Em breve • 5B) -->
+      <button
+        type="button"
+        data-nav-view="drafts"
+        data-i18n-title="nav.drafts"
+        class="sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold transition-all"
+      >
+        <span class="flex items-center gap-3 min-w-0">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+          </svg>
+          <span data-i18n="nav.drafts" class="sidebar-expanded-only truncate">Rascunhos</span>
+        </span>
+        <span
+          data-i18n="nav.soonBadgeShort"
+          class="sidebar-expanded-only px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider leading-none bg-zinc-100 text-zinc-500 border border-zinc-200 dark:bg-[#16161a] dark:text-zinc-400 dark:border-[#27272a] shrink-0"
+        >
+          5B
+        </span>
+      </button>
+
+      <!-- 5. Preferências (Em breve • 5B) -->
+      <button
+        type="button"
+        data-nav-view="preferences"
+        data-i18n-title="nav.preferences"
+        class="sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold transition-all"
+      >
+        <span class="flex items-center gap-3 min-w-0">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span data-i18n="nav.preferences" class="sidebar-expanded-only truncate">Preferências</span>
+        </span>
+        <span
+          data-i18n="nav.soonBadgeShort"
+          class="sidebar-expanded-only px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider leading-none bg-zinc-100 text-zinc-500 border border-zinc-200 dark:bg-[#16161a] dark:text-zinc-400 dark:border-[#27272a] shrink-0"
+        >
+          5B
+        </span>
+      </button>
+    </nav>
+
+    <!-- Assinatura Discreta da Sidebar (oculta o texto quando recolhida) -->
+    <div class="sidebar-expanded-only px-4 py-3 border-t border-zinc-200 dark:border-[#27272a] flex items-center justify-between text-[11px] font-semibold text-zinc-500 dark:text-zinc-500">
+      <span data-i18n="nav.version">zERO • v1.5</span>
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500/80" aria-hidden="true"></span>
+    </div>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- SHELL PRINCIPAL DO APLICATIVO (HEADER + TELAS + RODAPÉ PC)            -->
+  <!-- ===================================================================== -->
+  <div id="appMainShell" class="min-h-dvh flex flex-col transition-[padding] duration-200">
+
+    <!-- Cabeçalho Superior Compacto (Adaptado para Desktop e Mobile) -->
+    <header class="sticky top-0 z-20 h-14 sm:h-16 px-3 sm:px-6 bg-white/90 dark:bg-[#09090b]/90 backdrop-blur-md border-b border-zinc-200 dark:border-[#27272a] flex items-center justify-between gap-2.5 transition-colors">
+      <!-- Esquerda: Logo z0 no Mobile + Título da Tela Atual -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button
+          type="button"
+          data-nav-view="studio"
+          data-i18n-aria-label="header.brand"
+          aria-label="zERO Thumb Maker"
+          class="lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-900 dark:bg-[#16161a] border border-zinc-800 dark:border-[#27272a] flex items-center justify-center shrink-0 shadow-sm"
+        >
+          <span data-i18n="header.logoCode" class="text-white font-black tracking-tighter text-xs sm:text-sm">z0</span>
+        </button>
+
         <div class="min-w-0">
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-zinc-900 dark:text-white truncate">
-            zERO Thumb Maker
-          </h1>
-          <p data-i18n="header.subtitle" class="text-xs text-zinc-600 dark:text-zinc-400 truncate">
+          <div class="flex items-center gap-2">
+            <h1
+              id="currentViewTitle"
+              data-i18n="header.viewTitle.studio"
+              class="text-sm sm:text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white truncate"
+            >
+              Estúdio
+            </h1>
+          </div>
+          <p
+            id="currentViewSubtitle"
+            data-i18n="header.viewSubtitle.studio"
+            class="hidden md:block text-xs text-zinc-500 dark:text-zinc-400 truncate"
+          >
             Grade 5×2 automática • Saída exata 1280×720
           </p>
         </div>
       </div>
 
-      <!-- Contador de capas carregadas + Botão de Tema Claro/Escuro -->
-      <div class="flex items-center gap-2 shrink-0">
+      <!-- Direita: Contador "X / 10 capas" + Idioma (PT/EN) + Sol/Lua -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <span
           id="filledBadge"
-          class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-zinc-300 text-zinc-700 shadow-sm dark:shadow-none dark:bg-[#14141b] dark:border-[#272733] dark:text-zinc-300 transition-colors"
+          class="px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-zinc-100 border border-zinc-300 text-zinc-700 dark:bg-[#111114] dark:border-[#27272a] dark:text-zinc-300 transition-colors"
         >
           0 / 10 capas
         </span>
 
+        <!-- Seletor Compacto de Idioma (PT | EN) -->
+        <div
+          role="group"
+          data-i18n-aria-label="footer.langSelectAria"
+          aria-label="Selecionar idioma da interface"
+          class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-zinc-100 dark:bg-[#111114] border border-zinc-300 dark:border-[#27272a]"
+        >
+          <button
+            id="langPtBtn"
+            type="button"
+            data-i18n-title="footer.switchPt"
+            data-i18n-aria-label="footer.switchPt"
+            aria-pressed="true"
+            class="px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-[#09090b] transition-all"
+          >
+            PT
+          </button>
+          <button
+            id="langEnBtn"
+            type="button"
+            data-i18n-title="footer.switchEn"
+            data-i18n-aria-label="footer.switchEn"
+            aria-pressed="false"
+            class="px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-all"
+          >
+            EN
+          </button>
+        </div>
+
+        <!-- Botão Tema Claro / Escuro (Sol / Lua) -->
         <button
           id="themeToggleBtn"
           type="button"
           title="Mudar para modo claro"
           aria-label="Mudar para modo claro"
-          class="w-9 h-9 rounded-full flex items-center justify-center bg-white hover:bg-zinc-200/80 border border-zinc-300 text-amber-500 shadow-sm dark:shadow-none dark:bg-[#14141b] dark:hover:bg-[#1f1f2b] dark:border-[#272733] dark:text-purple-300 active:scale-95 transition-all"
+          class="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-amber-500 dark:bg-[#111114] dark:hover:bg-[#16161a] dark:border-[#27272a] dark:text-zinc-200 active:scale-95 transition-all"
         >
-          <!-- Ícone SVG de Sol (modo claro) -->
+          <!-- Ícone SVG de Sol (exibido no modo claro) -->
           <svg
             class="w-4 h-4 block dark:hidden"
             fill="none"
@@ -108,7 +455,7 @@
             />
           </svg>
 
-          <!-- Ícone SVG de Lua (modo escuro) -->
+          <!-- Ícone SVG de Lua (exibido no modo escuro) -->
           <svg
             class="w-4 h-4 hidden dark:block"
             fill="none"
@@ -127,950 +474,1422 @@
       </div>
     </header>
 
-    <!-- Seção 1: Preview Ao Vivo 16:9 (Canvas 1280x720 + Drag & Drop + Overlay YouTube) -->
-    <section class="bg-white dark:bg-[#14141b] border border-zinc-200 dark:border-[#272733] rounded-2xl p-3 sm:p-4 shadow-lg shadow-zinc-200/70 dark:shadow-2xl dark:shadow-black/50 space-y-3 transition-colors">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"></span>
-          <span data-i18n="preview.title" class="text-xs sm:text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-            Preview Ao Vivo (1280×720)
-          </span>
-        </div>
-        <span id="canvasHint" data-i18n="preview.hintNormal" class="text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400">
-          Toque em um espaço vazio para carregar, numa capa para editar ou arraste 10 fotos
-        </span>
-      </div>
+    <!-- =================================================================== -->
+    <!-- CONTEÚDO PRINCIPAL (5 TELAS NAVEGÁVEIS)                             -->
+    <!-- =================================================================== -->
+    <main class="flex-1 w-full max-w-[1560px] mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-24 lg:pb-10">
 
-      <!-- Área do Canvas com Dropzone (fundo interno do canvas SEMPRE #000000) -->
+      <!-- ================================================================= -->
+      <!-- TELA 1: ESTÚDIO (2 COLUNAS LADO A LADO NO PC / EMPILHADO MOBILE)  -->
+      <!-- ================================================================= -->
       <div
-        id="dropZone"
-        class="relative w-full aspect-video rounded-xl overflow-hidden bg-black border-2 border-zinc-300 dark:border-[#272733] transition-all duration-200 cursor-pointer select-none group"
+        id="viewStudio"
+        data-view-panel="studio"
+        class="grid grid-cols-1 lg:grid-cols-[minmax(0,62fr)_minmax(340px,38fr)] gap-5 items-start"
       >
-        <!-- Canvas real de saída 1280x720 -->
-        <canvas
-          id="thumbCanvas"
-          width="1280"
-          height="720"
-          class="w-full h-full block"
-        ></canvas>
-
-        <!-- Overlay HTML opcional simulando o selo de tempo do YouTube (NÃO entra no download) -->
-        <div
-          id="ytDurationBadge"
-          class="pointer-events-none absolute right-[1.8%] bottom-[3.2%] bg-black/85 text-white font-semibold tracking-tight rounded-md px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs md:text-sm leading-tight shadow-md border border-white/10"
-        >
-          12:00
-        </div>
-
-        <!-- Feedback visual ao arrastar imagens por cima no PC -->
-        <div
-          id="dragOverlay"
-          class="hidden pointer-events-none absolute inset-0 bg-purple-600/25 backdrop-blur-[2px] border-2 border-dashed border-purple-400 flex flex-col items-center justify-center gap-2 rounded-xl"
-        >
-          <div data-i18n="preview.dragDrop" class="px-4 py-2 rounded-xl bg-black/85 border border-purple-400/50 text-white font-semibold text-sm sm:text-base shadow-xl">
-            Solte suas capas aqui para preencher a grade
-          </div>
-        </div>
-      </div>
-
-      <!-- Barra de Download Direto (sempre acessível logo abaixo do preview) -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-        <button
-          id="downloadPngBtn"
-          type="button"
-          class="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 dark:hover:bg-emerald-400 active:scale-[0.99] text-zinc-950 font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
-        >
-          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
-          </svg>
-          <span data-i18n="preview.downloadPng">Baixar Thumb PNG (1280×720)</span>
-        </button>
-
-        <button
-          id="downloadJpgBtn"
-          type="button"
-          class="w-full py-3.5 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-300 dark:bg-[#1b1b25] dark:hover:bg-[#242433] dark:text-white dark:border-[#2f2f3f] active:scale-[0.99] font-semibold text-sm sm:text-base transition-all flex items-center justify-center gap-2"
-        >
-          <svg class="w-5 h-5 shrink-0 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
-          </svg>
-          <span data-i18n="preview.downloadJpg">Baixar JPG (Leve &lt; 2MB)</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- Seção 2: Upload em Lote / Biblioteca de Capas + Título da Faixa Central -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-
-      <!-- Card: Upload em Lote, Biblioteca de Capas e Ações Rápidas -->
-      <section
-        id="loadCoversSection"
-        class="lg:col-span-5 bg-white dark:bg-[#14141b] border border-zinc-200 dark:border-[#272733] shadow-sm shadow-zinc-200/60 dark:shadow-none rounded-2xl p-4 space-y-3.5 flex flex-col justify-between transition-colors"
-      >
-        <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h2 data-i18n="upload.title" class="text-sm font-bold text-zinc-900 dark:text-white uppercase tracking-wider">
-              1. Carregar Capas
-            </h2>
-            <span data-i18n="upload.formats" class="text-[11px] text-zinc-500 dark:text-zinc-400">
-              JPG, PNG, WEBP
+        <!-- COLUNA ESQUERDA (~62% no PC): Preview Ao Vivo 1280×720 + Downloads sempre visíveis -->
+        <section class="lg:sticky lg:top-20 bg-white dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] rounded-2xl p-3 sm:p-4 shadow-sm dark:shadow-2xl dark:shadow-black/60 space-y-3 transition-colors">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"></span>
+              <h2 data-i18n="preview.title" class="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                Preview Ao Vivo (1280×720)
+              </h2>
+            </div>
+            <span id="canvasHint" data-i18n="preview.hintNormal" class="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400">
+              Clique em um espaço vazio para carregar, numa capa para editar ou arraste 10 fotos
             </span>
           </div>
 
-          <!-- Input oculto de upload em lote -->
-          <input id="batchInput" type="file" multiple accept="image/*" class="hidden" />
-          <!-- Input oculto de upload individual -->
-          <input id="singleInput" type="file" accept="image/*" class="hidden" />
-
-          <!-- Seletor de Abas: Upload do Dispositivo | Biblioteca de Capas -->
+          <!-- Área do Canvas com Dropzone (fundo interno do canvas SEMPRE #000000) -->
           <div
-            role="tablist"
-            class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-[#0b0b0f] border border-zinc-200/90 dark:border-[#242432]"
+            id="dropZone"
+            class="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-zinc-300 dark:border-[#27272a] transition-all duration-200 cursor-pointer select-none group"
           >
-            <button
-              id="tabDeviceBtn"
-              type="button"
-              role="tab"
-              aria-selected="true"
-              aria-controls="tabPanelDevice"
-              class="py-2 px-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-white text-zinc-900 shadow-sm dark:bg-[#1e1e2a] dark:text-white"
+            <!-- Canvas real de saída 1280x720 -->
+            <canvas
+              id="thumbCanvas"
+              width="1280"
+              height="720"
+              class="w-full h-full block"
+            ></canvas>
+
+            <!-- Overlay HTML opcional simulando o selo de tempo do YouTube (NÃO entra no download) -->
+            <div
+              id="ytDurationBadge"
+              data-i18n="preview.ytDurationSample"
+              class="pointer-events-none absolute right-[1.8%] bottom-[3.2%] bg-black/85 text-white font-semibold tracking-tight rounded-md px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs md:text-sm leading-tight shadow-md border border-white/10"
             >
-              <svg class="w-3.5 h-3.5 shrink-0 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4" />
+              12:00
+            </div>
+
+            <!-- Feedback visual neutro de alto contraste ao arrastar imagens por cima no PC -->
+            <div
+              id="dragOverlay"
+              class="hidden pointer-events-none absolute inset-0 bg-black/65 backdrop-blur-[2px] border-2 border-dashed border-white/80 flex flex-col items-center justify-center gap-2 rounded-xl"
+            >
+              <div data-i18n="preview.dragDrop" class="px-4 py-2 rounded-xl bg-[#111114]/95 border border-white/30 text-white font-bold text-sm sm:text-base shadow-2xl">
+                Solte suas capas aqui para preencher a grade
+              </div>
+            </div>
+          </div>
+
+          <!-- Barra de Download Direto (sempre acessível logo abaixo do preview) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+            <button
+              id="downloadPngBtn"
+              type="button"
+              class="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 dark:hover:bg-emerald-400 active:scale-[0.99] text-zinc-950 font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/15"
+            >
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
               </svg>
-              <span data-i18n="upload.tabDevice" class="truncate">Upload do Dispositivo</span>
+              <span data-i18n="preview.downloadPng">Baixar Thumb PNG (1280×720)</span>
             </button>
 
             <button
-              id="tabLibraryBtn"
+              id="downloadJpgBtn"
               type="button"
-              role="tab"
-              aria-selected="false"
-              aria-controls="tabPanelLibrary"
-              class="py-2 px-2.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              class="w-full py-3.5 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-300 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:text-white dark:border-[#27272a] dark:hover:border-[#3f3f46] active:scale-[0.99] font-semibold text-sm sm:text-base transition-all flex items-center justify-center gap-2"
             >
-              <svg class="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+              <svg class="w-5 h-5 shrink-0 text-zinc-600 dark:text-zinc-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
               </svg>
-              <span data-i18n="upload.tabLibrary" class="truncate">Biblioteca de Capas</span>
-              <span
-                id="libraryCountBadge"
-                class="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-zinc-200/90 text-zinc-700 dark:bg-[#252534] dark:text-zinc-200 transition-colors"
-              >
-                0
-              </span>
+              <span data-i18n="preview.downloadJpg">Baixar JPG (Leve &lt; 2MB)</span>
             </button>
           </div>
 
-          <!-- Aba 1: Upload do Dispositivo (Controles intactos da Fase 1) -->
-          <div id="tabPanelDevice" role="tabpanel" aria-labelledby="tabDeviceBtn" class="space-y-3">
-            <!-- Botão Principal de Upload em Lote -->
-            <button
-              id="batchUploadBtn"
-              type="button"
-              class="w-full py-3.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-zinc-950 active:scale-[0.99] font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-md"
+          <!-- Dica discreta de atalho no Desktop -->
+          <p data-i18n="preview.shortcutHint" class="hidden lg:block text-[11px] text-zinc-500 dark:text-zinc-500 text-right pt-0.5">
+            Atalho no PC: Ctrl+S baixa a Thumb em PNG • Esc fecha janelas/editor
+          </p>
+        </section>
+
+        <!-- COLUNA DIREITA (~38% no PC): Controles em Cartões OU Editor de Capa Integrado -->
+        <div
+          id="studioRightCol"
+          class="lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1 studio-scroll"
+        >
+          <!-- Painel Padrão de Controles do Estúdio -->
+          <div id="studioControlsPane" class="space-y-4">
+
+            <!-- CARTÃO 1: Carregar Capas & Abrir Biblioteca -->
+            <section
+              id="loadCoversSection"
+              class="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] rounded-2xl p-4 space-y-3 shadow-sm dark:shadow-none transition-colors"
             >
-              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span data-i18n="upload.batchBtn">Selecionar até 10 capas de uma vez</span>
-            </button>
+              <div class="flex items-center justify-between gap-2">
+                <h2 data-i18n="upload.title" class="text-xs font-extrabold text-zinc-900 dark:text-white uppercase tracking-wider">
+                  1. Carregar Capas
+                </h2>
+                <span data-i18n="upload.formats" class="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  JPG, PNG, WEBP
+                </span>
+              </div>
 
-            <p data-i18n="upload.help" class="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              As imagens se ajustam automaticamente sem distorcer. No PC, você também pode arrastar as 10 fotos direto para cima do preview.
-            </p>
-          </div>
+              <!-- Inputs ocultos de upload em lote e individual -->
+              <input id="batchInput" type="file" multiple accept="image/*" class="hidden" />
+              <input id="singleInput" type="file" accept="image/*" class="hidden" />
 
-          <!-- Aba 2: Biblioteca de Capas de Phonk -->
-          <div id="tabPanelLibrary" role="tabpanel" aria-labelledby="tabLibraryBtn" class="hidden space-y-3">
-            <!-- Busca instantânea + Botão Completar vazios -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <div class="relative flex-1">
-                <svg
-                  class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 dark:text-zinc-500"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
+              <div class="grid grid-cols-1 gap-2">
+                <!-- Botão Principal: Upload do Dispositivo -->
+                <button
+                  id="batchUploadBtn"
+                  type="button"
+                  class="w-full py-3 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-[#09090b] active:scale-[0.99] font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-sm"
                 >
-                  <circle cx="11" cy="11" r="7" />
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 20l-3.5-3.5" />
-                </svg>
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4" />
+                  </svg>
+                  <span data-i18n="upload.batchBtn">Selecionar até 10 capas do dispositivo</span>
+                </button>
 
-                <input
-                  id="librarySearchInput"
-                  type="text"
-                  autocomplete="off"
-                  data-i18n-placeholder="library.searchPlaceholder"
-                  data-i18n-aria-label="library.searchAria"
-                  placeholder="Buscar Phonk pelo nome..."
-                  aria-label="Buscar capa de Phonk pelo nome"
-                  class="w-full pl-9 pr-8 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 focus:border-purple-600 text-zinc-900 placeholder-zinc-400 dark:bg-[#0b0b0f] dark:border-[#2d2d3d] dark:focus:border-purple-500 dark:text-white dark:placeholder-zinc-500 focus:outline-none text-xs sm:text-sm font-medium transition-colors"
-                />
+                <!-- Botão Dedicado: Abrir Biblioteca de Capas em Tela Cheia -->
+                <button
+                  id="openLibraryScreenBtn"
+                  type="button"
+                  data-nav-view="library"
+                  class="w-full py-2.5 px-3.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-300 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:text-zinc-100 dark:border-[#27272a] dark:hover:border-[#3f3f46] active:scale-[0.99] text-xs sm:text-sm font-bold transition-all flex items-center justify-between gap-2"
+                >
+                  <span class="flex items-center gap-2 min-w-0">
+                    <svg class="w-4 h-4 shrink-0 text-zinc-600 dark:text-zinc-300" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+                    </svg>
+                    <span data-i18n="upload.openLibraryBtn" class="truncate">Biblioteca de Capas</span>
+                  </span>
+
+                  <span class="flex items-center gap-1.5 shrink-0">
+                    <span
+                      id="libraryCountBadge"
+                      class="px-2 py-0.5 rounded-full text-[11px] font-extrabold leading-none bg-zinc-200 text-zinc-800 dark:bg-[#27272a] dark:text-zinc-200"
+                    >
+                      0
+                    </span>
+                    <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </span>
+                </button>
+              </div>
+
+              <p data-i18n="upload.help" class="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                Ajuste automático sem distorção. No PC, você também pode arrastar até 10 fotos direto para cima do preview.
+              </p>
+            </section>
+
+            <!-- CARTÃO 2: Título da Faixa Central + Seletor Faixa Branca / Preta + Presets -->
+            <section
+              id="bannerTitleSection"
+              class="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] rounded-2xl p-4 space-y-3.5 shadow-sm dark:shadow-none transition-colors"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <label for="titleInput" data-i18n="banner.title" class="text-xs font-extrabold text-zinc-900 dark:text-white uppercase tracking-wider">
+                  2. Título da Faixa Central
+                </label>
+                <span data-i18n="banner.autoFit" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                  Auto-ajuste ativo
+                </span>
+              </div>
+
+              <input
+                id="titleInput"
+                type="text"
+                value="TOP 10 CHRISTMAS PHONK/FUNK 2026"
+                data-i18n-placeholder="banner.placeholder"
+                placeholder="Digite o título da thumb..."
+                maxlength="80"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 focus:border-zinc-900 text-zinc-900 placeholder-zinc-400 dark:bg-[#0b0b0d] dark:border-[#27272a] dark:focus:border-white dark:text-white dark:placeholder-zinc-500 focus:outline-none font-bold text-sm transition-colors"
+              />
+
+              <!-- NOVO CONTROLE FASE 5A: Seletor Rápido Cor da Faixa Central (Teste A/B) -->
+              <div class="space-y-1.5">
+                <span data-i18n="banner.colorLabel" class="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+                  Cor da Faixa Central (Teste A/B):
+                </span>
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    id="themeWhiteBtn"
+                    type="button"
+                    aria-pressed="true"
+                    class="py-2.5 px-3 rounded-xl text-xs font-extrabold border-2 transition-all flex items-center justify-center gap-2 bg-white text-zinc-950 border-zinc-900 dark:border-white shadow-sm"
+                  >
+                    <span class="w-4 h-4 rounded bg-white border border-zinc-400 text-[#000000] text-[9px] font-black flex items-center justify-center shrink-0" aria-hidden="true">A</span>
+                    <span data-i18n="banner.whiteStrip">Faixa Branca</span>
+                  </button>
+
+                  <button
+                    id="themeBlackBtn"
+                    type="button"
+                    aria-pressed="false"
+                    class="py-2.5 px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-2 bg-zinc-100 text-zinc-700 border-zinc-300 hover:border-zinc-400 dark:bg-[#16161a] dark:text-zinc-300 dark:border-[#27272a] dark:hover:border-[#3f3f46]"
+                  >
+                    <span class="w-4 h-4 rounded bg-black border border-zinc-700 text-[#FFFFFF] text-[9px] font-black flex items-center justify-center shrink-0" aria-hidden="true">B</span>
+                    <span data-i18n="banner.blackStrip">Faixa Preta</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Presets rápidos clicáveis -->
+              <div class="space-y-1.5">
+                <span data-i18n="banner.presetsLabel" class="block text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+                  Presets rápidos do canal zERO:
+                </span>
+                <div class="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    data-preset="TOP 10 MOST VIRAL PHONK/FUNK 2026"
+                    data-i18n="banner.presetViral2026"
+                    class="preset-btn px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:border-[#27272a] dark:hover:border-[#3f3f46] dark:text-zinc-200 text-[11px] font-bold transition-all active:scale-[0.98]"
+                  >
+                    VIRAL 2026
+                  </button>
+                  <button
+                    type="button"
+                    data-preset="TOP 10 CHRISTMAS PHONK/FUNK 2026"
+                    data-i18n="banner.presetChristmas2026"
+                    class="preset-btn px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:border-[#27272a] dark:hover:border-[#3f3f46] dark:text-zinc-200 text-[11px] font-bold transition-all active:scale-[0.98]"
+                  >
+                    🎄 CHRISTMAS 2026
+                  </button>
+                  <button
+                    type="button"
+                    data-preset="TOP 10 MOST VIRAL PHONK/FUNK 2027"
+                    data-i18n="banner.presetViral2027"
+                    class="preset-btn px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:border-[#27272a] dark:hover:border-[#3f3f46] dark:text-zinc-200 text-[11px] font-bold transition-all active:scale-[0.98]"
+                  >
+                    🔥 VIRAL 2027
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- CARTÃO 3: Grade 5×2 dos 10 Espaços & Ações da Grade -->
+            <section class="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] rounded-2xl p-4 space-y-3 shadow-sm dark:shadow-none transition-colors">
+              <div>
+                <h2 data-i18n="slots.title" class="text-xs font-extrabold text-zinc-900 dark:text-white uppercase tracking-wider">
+                  3. Grade e Ações Rápidas
+                </h2>
+                <p id="slotModeDesc" data-i18n="slots.descNormal" class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                  Clique em um espaço vazio para carregar ou em uma capa ocupada para editar.
+                </p>
+              </div>
+
+              <!-- Grade 5x2 das Miniaturas dos 10 Slots -->
+              <div id="slotsGrid" class="grid grid-cols-5 gap-2">
+                <!-- Renderizado dinamicamente via JS -->
+              </div>
+
+              <!-- Ações da Grade: Editar Capas, Trocar Posição, Embaralhar, Limpar Todas -->
+              <div class="grid grid-cols-2 gap-2 pt-0.5">
+                <button
+                  id="openEditorBtn"
+                  type="button"
+                  data-i18n-title="slots.openEditorTitle"
+                  title="Abrir editor de imagem das capas carregadas"
+                  class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-[#27272a] dark:hover:bg-[#3f3f46] dark:border dark:border-[#3f3f46] dark:text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                  </svg>
+                  <span data-i18n="slots.openEditorBtn">Editar capas</span>
+                </button>
 
                 <button
-                  id="librarySearchClearBtn"
+                  id="swapModeBtn"
                   type="button"
-                  data-i18n-title="library.clearSearchAria"
-                  data-i18n-aria-label="library.clearSearchAria"
-                  title="Limpar busca"
-                  aria-label="Limpar busca"
-                  class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200/70 dark:text-zinc-500 dark:hover:text-zinc-200 dark:hover:bg-[#1f1f2d] flex items-center justify-center transition-colors text-sm font-bold"
+                  class="py-2.5 px-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:border-[#27272a] dark:text-zinc-200 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                  </svg>
+                  <span id="swapModeLabel" data-i18n="slots.swapBtn" class="truncate">Trocar posição</span>
+                </button>
+
+                <button
+                  id="shuffleBtn"
+                  type="button"
+                  class="py-2.5 px-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:border-[#27272a] dark:text-zinc-200 active:scale-[0.98] text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+                  </svg>
+                  <span data-i18n="upload.shuffle">Embaralhar</span>
+                </button>
+
+                <button
+                  id="clearAllBtn"
+                  type="button"
+                  class="py-2.5 px-3 rounded-xl bg-zinc-100 hover:bg-red-50 hover:border-red-300 hover:text-red-700 border border-zinc-300 text-zinc-700 dark:bg-[#16161a] dark:hover:bg-red-950/40 dark:hover:border-red-500/40 dark:hover:text-red-300 dark:border-[#27272a] dark:text-zinc-300 active:scale-[0.98] text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  <span data-i18n="upload.clearAll">Limpar todas</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- CARTÃO 4: Ajustes Finos (Expansível) -->
+            <section class="bg-white dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] rounded-2xl overflow-hidden shadow-sm dark:shadow-none transition-colors">
+              <button
+                id="toggleFineBtn"
+                type="button"
+                aria-expanded="false"
+                class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-zinc-50 dark:hover:bg-[#16161a] transition-colors"
+              >
+                <div class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 text-zinc-600 dark:text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                  </svg>
+                  <div>
+                    <h2 data-i18n="fine.title" class="text-xs font-extrabold text-zinc-900 dark:text-white uppercase tracking-wider">
+                      4. Ajustes Finos
+                    </h2>
+                    <p data-i18n="fine.subtitle" class="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      Fonte, altura da faixa, divisórias e guia 12:00
+                    </p>
+                  </div>
+                </div>
+                <svg id="fineChevron" class="w-4 h-4 text-zinc-500 dark:text-zinc-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              <div id="finePanel" class="hidden px-4 pb-4 pt-3 border-t border-zinc-200 dark:border-[#27272a] space-y-4">
+                <!-- Seletor de Fonte -->
+                <div class="space-y-1.5">
+                  <label for="fontSelect" data-i18n="fine.fontLabel" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                    Fonte do Título
+                  </label>
+                  <select
+                    id="fontSelect"
+                    class="w-full px-3 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 focus:border-zinc-900 text-zinc-900 dark:bg-[#0b0b0d] dark:border-[#27272a] dark:focus:border-white dark:text-white focus:outline-none text-xs sm:text-sm font-medium transition-colors"
+                  >
+                    <option value="Anton" data-i18n="fine.fontAnton" selected>Anton (Padrão Condensada)</option>
+                    <option value="Oswald" data-i18n="fine.fontOswald">Oswald Bold</option>
+                    <option value="Bebas Neue" data-i18n="fine.fontBebas">Bebas Neue</option>
+                    <option value="Montserrat" data-i18n="fine.fontMontserrat">Montserrat Black</option>
+                    <option value="Impact" data-i18n="fine.fontImpact">Impact / Arial Black</option>
+                  </select>
+                </div>
+
+                <!-- Sliders: Tamanho da Fonte, Altura da Faixa, Divisória -->
+                <div class="grid grid-cols-1 gap-2.5">
+                  <div class="space-y-1.5 bg-zinc-50 border border-zinc-200 dark:bg-[#0b0b0d] dark:border-[#27272a] rounded-xl p-3">
+                    <div class="flex items-center justify-between text-xs">
+                      <label for="fontScaleRange" data-i18n="fine.fontSize" class="font-semibold text-zinc-700 dark:text-zinc-300">
+                        Tamanho da fonte
+                      </label>
+                      <span id="fontScaleVal" class="font-mono font-bold text-zinc-900 dark:text-white">95%</span>
+                    </div>
+                    <input
+                      id="fontScaleRange"
+                      type="range"
+                      min="60"
+                      max="115"
+                      value="95"
+                      class="w-full accent-zinc-900 dark:accent-white cursor-pointer"
+                    />
+                  </div>
+
+                  <div class="space-y-1.5 bg-zinc-50 border border-zinc-200 dark:bg-[#0b0b0d] dark:border-[#27272a] rounded-xl p-3">
+                    <div class="flex items-center justify-between text-xs">
+                      <label for="bannerHeightRange" data-i18n="fine.bannerHeight" class="font-semibold text-zinc-700 dark:text-zinc-300">
+                        Altura da faixa
+                      </label>
+                      <span id="bannerHeightVal" class="font-mono font-bold text-zinc-900 dark:text-white">148px</span>
+                    </div>
+                    <input
+                      id="bannerHeightRange"
+                      type="range"
+                      min="110"
+                      max="200"
+                      value="148"
+                      class="w-full accent-zinc-900 dark:accent-white cursor-pointer"
+                    />
+                  </div>
+
+                  <div class="space-y-1.5 bg-zinc-50 border border-zinc-200 dark:bg-[#0b0b0d] dark:border-[#27272a] rounded-xl p-3">
+                    <div class="flex items-center justify-between text-xs">
+                      <label for="gapRange" data-i18n="fine.divider" class="font-semibold text-zinc-700 dark:text-zinc-300">
+                        Divisória preta
+                      </label>
+                      <span id="gapVal" class="font-mono font-bold text-zinc-900 dark:text-white">4px</span>
+                    </div>
+                    <input
+                      id="gapRange"
+                      type="range"
+                      min="0"
+                      max="10"
+                      value="4"
+                      class="w-full accent-zinc-900 dark:accent-white cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                <!-- Toggle: Simular Selo de Tempo do YouTube (12:00) -->
+                <div class="flex items-center justify-between gap-3 bg-zinc-50 border border-zinc-200 dark:bg-[#0b0b0d] dark:border-[#27272a] rounded-xl p-3">
+                  <div class="min-w-0">
+                    <p data-i18n="fine.ytBadgeTitle" class="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                      Simular selo de tempo do YouTube (12:00)
+                    </p>
+                    <p data-i18n="fine.ytBadgeDesc" class="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      Apenas guia visual no preview para checar a capa #10 (não aparece na imagem baixada).
+                    </p>
+                  </div>
+                  <button
+                    id="ytBadgeToggle"
+                    type="button"
+                    role="switch"
+                    aria-checked="true"
+                    data-i18n-aria-label="fine.ytBadgeTitle"
+                    aria-label="Simular selo de tempo do YouTube (12:00)"
+                    class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-emerald-500 transition-colors duration-200 focus:outline-none"
+                  >
+                    <span
+                      id="ytBadgeKnob"
+                      class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow transition duration-200 translate-x-5"
+                    ></span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- EDITOR DE CAPA: INTEGRADO NA COLUNA DIREITA (PC) / MODAL MOBILE -->
+          <!-- =============================================================== -->
+          <div
+            id="coverEditorModal"
+            role="dialog"
+            data-i18n-aria-label="editor.dialogAria"
+            aria-label="Editor de imagem da capa"
+            class="hidden fixed inset-0 z-50 flex items-end lg:static lg:inset-auto lg:z-auto lg:block"
+          >
+            <!-- Backdrop exclusivo do Mobile (oculto no Desktop para nunca cobrir o Preview) -->
+            <div
+              id="editorBackdrop"
+              class="fixed inset-0 bg-black/75 backdrop-blur-[2px] lg:hidden transition-opacity"
+            ></div>
+
+            <!-- Painel do Editor -->
+            <aside
+              id="editorPanel"
+              class="relative z-10 w-full max-h-[88dvh] lg:max-h-none bg-white dark:bg-[#111114] border-t lg:border border-zinc-200 dark:border-[#27272a] rounded-t-2xl lg:rounded-2xl shadow-2xl lg:shadow-sm flex flex-col overflow-hidden transition-colors"
+            >
+              <!-- Barra Superior Desktop: "← Voltar aos controles" -->
+              <div class="hidden lg:flex items-center justify-between px-4 py-2.5 bg-zinc-50 dark:bg-[#16161a] border-b border-zinc-200 dark:border-[#27272a]">
+                <button
+                  id="editorBackBtn"
+                  type="button"
+                  data-i18n="editor.backToControls"
+                  data-i18n-aria-label="editor.backToControlsAria"
+                  class="text-xs font-bold text-zinc-700 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white transition-colors"
+                >
+                  ← Voltar aos controles
+                </button>
+              </div>
+
+              <!-- Cabeçalho do Editor -->
+              <div class="px-4 py-3 border-b border-zinc-200 dark:border-[#27272a] flex items-center justify-between gap-2 shrink-0 bg-white dark:bg-[#111114]">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-[#16161a] border border-zinc-300 dark:border-[#27272a] text-zinc-800 dark:text-zinc-200 flex items-center justify-center shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                    </svg>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <h3 id="editorTitle" class="text-sm font-extrabold text-zinc-900 dark:text-white truncate">
+                        Editar Capa #1
+                      </h3>
+                      <span
+                        id="editorStatusBadge"
+                        class="px-2 py-0.5 rounded-full text-[10px] font-bold leading-none bg-zinc-200 text-zinc-700 dark:bg-[#27272a] dark:text-zinc-300 shrink-0"
+                      >
+                        Original
+                      </span>
+                    </div>
+                    <p id="editorCoverName" class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                      —
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  id="editorCloseBtn"
+                  type="button"
+                  data-i18n-title="editor.closeAria"
+                  data-i18n-aria-label="editor.closeAria"
+                  title="Fechar editor"
+                  aria-label="Fechar editor"
+                  class="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:text-zinc-300 flex items-center justify-center text-lg font-bold transition-colors shrink-0"
                 >
                   ×
                 </button>
               </div>
 
-              <button
-                id="libraryFillEmptyBtn"
-                type="button"
-                data-i18n-title="library.fillEmptyTitle"
-                title="Preencher espaços vazios com capas aleatórias deste filtro"
-                class="py-2.5 px-3.5 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/30 text-purple-700 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 dark:border-purple-400/35 dark:text-purple-200 active:scale-[0.98] text-xs font-bold transition-all flex items-center justify-center gap-1.5 shrink-0"
-              >
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-                <span data-i18n="library.fillEmpty">Completar vazios</span>
-              </button>
-            </div>
+              <!-- Seletor Rápido dos Slots Ocupados (#1 a #10) -->
+              <div class="px-4 py-2 bg-zinc-50 dark:bg-[#0b0b0d] border-b border-zinc-200 dark:border-[#27272a] flex items-center gap-2 shrink-0 overflow-x-auto studio-scroll">
+                <span data-i18n="editor.quickSlotsLabel" class="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 shrink-0">
+                  Capas:
+                </span>
+                <div id="editorQuickSlotsList" class="flex items-center gap-1.5"></div>
+              </div>
 
-            <!-- Pills de filtro por categoria (geradas dinamicamente a partir de ./capas/capas.json) -->
-            <div
-              id="libraryCategories"
-              role="group"
-              data-i18n-aria-label="library.categoriesAria"
-              aria-label="Filtrar capas por categoria"
-              class="flex flex-wrap items-center gap-1.5"
-            ></div>
+              <!-- Corpo Rolável: Mini-Preview + Phonk Boost + Ações + 7 Sliders -->
+              <div class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4 studio-scroll">
+                <div class="space-y-2 bg-zinc-50 dark:bg-[#0b0b0d] border border-zinc-200 dark:border-[#27272a] rounded-xl p-2.5">
+                  <div class="flex items-stretch gap-3">
+                    <div class="relative w-24 shrink-0 rounded-lg overflow-hidden bg-black border border-zinc-300 dark:border-[#27272a] flex items-center justify-center">
+                      <canvas
+                        id="editorMiniCanvas"
+                        width="253"
+                        height="282"
+                        class="w-full h-auto block"
+                      ></canvas>
+                      <span
+                        id="editorPreviewSlotBadge"
+                        class="pointer-events-none absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-bold leading-none border border-white/15"
+                      >
+                        Espaço #1
+                      </span>
+                    </div>
 
-            <!-- Estado: Carregando catálogo -->
-            <div
-              id="libraryLoadingState"
-              class="py-10 px-4 rounded-xl bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#232331] flex flex-col items-center justify-center gap-2.5 text-center"
-            >
-              <span class="w-6 h-6 rounded-full border-2 border-purple-500 border-t-transparent animate-spin"></span>
-              <p data-i18n="library.loading" class="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                Carregando biblioteca de capas...
-              </p>
-            </div>
+                    <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                      <!-- Preset 1-clique: Phonk Boost (Paleta Dark Neutra Alto Contraste) -->
+                      <button
+                        id="editorPhonkBoostBtn"
+                        type="button"
+                        class="w-full py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-[#09090b] text-left shadow-sm active:scale-[0.98] transition-all"
+                      >
+                        <span class="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
+                          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
+                          </svg>
+                          <span data-i18n="editor.phonkBoostBtn">Phonk Boost</span>
+                        </span>
+                        <span data-i18n="editor.phonkBoostDesc" class="block text-[10px] font-medium text-zinc-300 dark:text-zinc-600 mt-0.5 leading-tight">
+                          1-clique: +contraste, cor vibrante e nitidez
+                        </span>
+                      </button>
 
-            <!-- Estado: Erro de leitura do catálogo -->
-            <div
-              id="libraryErrorState"
-              class="hidden py-8 px-4 rounded-xl bg-red-50/70 dark:bg-red-950/20 border border-red-200 dark:border-red-500/30 flex flex-col items-center justify-center gap-2 text-center"
-            >
-              <p data-i18n="library.errorTitle" class="text-xs sm:text-sm font-bold text-red-700 dark:text-red-300">
-                Não foi possível carregar o catálogo de capas.
-              </p>
-              <p data-i18n="library.errorHint" class="text-[11px] text-red-600/90 dark:text-red-300/80 max-w-md">
-                Verifique sua conexão ou abra o projeto via servidor local (HTTP/HTTPS).
-              </p>
-              <button
-                id="libraryRetryBtn"
-                type="button"
-                data-i18n="library.retryBtn"
-                class="mt-1 px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors"
-              >
-                Tentar novamente
-              </button>
-            </div>
+                      <!-- Ações rápidas da capa: Trocar imagem | Remover capa -->
+                      <div class="grid grid-cols-2 gap-1.5">
+                        <button
+                          id="editorReplaceBtn"
+                          type="button"
+                          class="py-2 px-2 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-800 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:border-[#27272a] dark:text-zinc-200 text-[11px] font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4" />
+                          </svg>
+                          <span data-i18n="editor.replaceBtn" class="truncate">Trocar imagem</span>
+                        </button>
 
-            <!-- Estado: Vazio (sem capas no catálogo ou sem resultado para a busca/filtro) -->
-            <div
-              id="libraryEmptyState"
-              class="hidden py-8 px-4 rounded-xl bg-zinc-50 dark:bg-[#0b0b0f] border border-dashed border-zinc-300 dark:border-[#272735] flex flex-col items-center justify-center gap-2.5 text-center"
-            >
-              <p id="libraryEmptyMsg" data-i18n="library.emptySearch" class="text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400">
-                Nenhuma capa encontrada para a busca ou categoria atual.
-              </p>
-              <button
-                id="libraryResetFiltersBtn"
-                type="button"
-                data-i18n="library.resetFiltersBtn"
-                class="hidden px-3 py-1.5 rounded-lg bg-zinc-200 hover:bg-zinc-300 text-zinc-800 dark:bg-[#1f1f2c] dark:hover:bg-[#2a2a3b] dark:text-zinc-200 text-xs font-semibold transition-colors"
-              >
-                Limpar filtros
-              </button>
-            </div>
+                        <button
+                          id="editorRemoveBtn"
+                          type="button"
+                          class="py-2 px-2 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:border-red-500/30 dark:text-red-300 text-[11px] font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1"
+                        >
+                          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                          <span data-i18n="editor.removeBtn" class="truncate">Remover capa</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
 
-            <!-- Grade Responsiva de Capas (3 colunas mobile, 4 tablet, 5 desktop) -->
-            <div
-              id="libraryGrid"
-              class="hidden grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-[380px] sm:max-h-[430px] overflow-y-auto pr-1"
-            ></div>
+                  <!-- Botão Fase 4: Baixar esta capa ajustada em PNG -->
+                  <button
+                    id="editorDownloadCoverBtn"
+                    type="button"
+                    data-i18n-title="editor.downloadCoverTitle"
+                    title="Exportar esta capa individual em PNG já com os ajustes aplicados"
+                    class="w-full py-2 px-3 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-800 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:border-[#27272a] dark:hover:border-[#3f3f46] dark:text-zinc-200 text-xs font-semibold transition-all active:scale-[0.99] flex items-center justify-center gap-1.5"
+                  >
+                    <svg class="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+                    </svg>
+                    <span data-i18n="editor.downloadCoverBtn" class="truncate">Baixar esta capa (PNG)</span>
+                  </button>
+                </div>
+
+                <!-- Grupo 1: Cor e Nitidez -->
+                <div class="space-y-2">
+                  <h4 data-i18n="editor.sectionColor" class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    Cor e Nitidez
+                  </h4>
+
+                  <div class="grid grid-cols-1 gap-2">
+                    <div class="space-y-1 bg-zinc-50 dark:bg-[#0b0b0d] border border-zinc-200 dark:border-[#27272a] rounded-xl p-2.5">
+                      <div class="flex items-center justify-between text-xs">
+                        <label for="editorBrightnessRange" data-i18n="editor.brightness" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                          Brilho
+                        </label>
+                        <span id="editorBrightnessVal" class="font-mono font-bold text-zinc-900 dark:text-white">100%</span>
+                      </div>
+                      <input
+                        id="editorBrightnessRange"
+                        type="range"
+                        min="50"
+                        max="150"
+                        step="1"
+                        value="100"
+                        class="w-full accent-zinc-900 dark:accent-white cursor-pointer"
+                      />
+                    </div>
+
+                    <div class="space-y-1 bg-zinc-50 dark:bg-[#0b0b0d] border border-zinc-200 dark:border-[#27272a] rounded-xl p-2.5">
+                      <div class="flex items-center justify-between text-xs">
+                        <label for="editorContrastRange" data-i18n="editor.contrast" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                          Contraste
+                        </label>
+                        <span id="editorContrastVal" class="font-mono font-bold text-zinc-900 dark:text-white">100%</span>
+                      </div>
+                      <input
+                        id="editorContrastRange"
+                        type="range"
+                        min="50"
+                        max="150"
+                        step="1"
+                        value="100"
+                        class="w-full accent-zinc-900 dark:accent-white cursor-pointer"
+                      />
+                    </div>
+
+                    <div class="space-y-1 bg-zinc-50 dark:bg-[#0b0b0d] border border-zinc-200 dark:border-[#27272a] rounded-xl p-2.5">
+                      <div class="flex items-center justify-between text-xs">
+                        <label for="editorSaturationRange" data-i18n="editor.saturation" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                          Saturação
+                        </label>
+                        <span id="editorSaturationVal" class="font-mono font-bold text-zinc-900 dark:text-white">100%</span>
+                      </div>
+                      <input
+                        id="editorSaturationRange"
+                        type="range"
+                        min="0"
+                        max="200"
+                        step="1"
+                        value="100"
+                        class="w-full accent-zinc-900 dark:accent-white cursor-pointer"
+                      />
+                    </div>
+
+                    <div class="space-y-1 bg-zinc-50 dark:bg-[#0b0b0d] border border-zinc-200 dark:border-[#27272a] rounded-xl p-2.5">
+                      <div class="flex items-center justify-between text-xs">
+                        <label for="editorSharpnessRange" data-i18n="editor.sharpness" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                          Nitidez
+                        </label>
+                        <span id="editorSharpnessVal" class="font-mono font-bold text-zinc-900 dark:text-white">0%</span>
+                      </div>
+                      <input
+                        id="editorSharpnessRange"
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="1"
+                        value="0"
+                        class="w-full accent-zinc-900 dark:accent-white cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Grupo 2: Enquadramento (Zoom e Posição X/Y) -->
+                <div class="space-y-2">
+                  <h4 data-i18n="editor.sectionCrop" class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                    Enquadramento (Zoom e Posição)
+                  </h4>
+
+                  <div class="grid grid-cols-1 gap-2">
+                    <div class="space-y-1 bg-zinc-50 dark:bg-[#0b0b0d] border border-zinc-200 dark:border-[#27272a] rounded-xl p-2.5">
+                      <div class="flex items-center justify-between text-xs">
+                        <label for="editorZoomRange" data-i18n="editor.zoom" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                          Zoom
+                        </label>
+                        <span id="editorZoomVal" class="font-mono font-bold text-zinc-900 dark:text-white">1.0x</span>
+                      </div>
+                      <input
+                        id="editorZoomRange"
+                        type="range"
+                        min="1"
+                        max="2.2"
+                        step="0.01"
+                        value="1"
+                        class="w-full accent-zinc-900 dark:accent-white cursor-pointer"
+                      />
+                    </div>
+
+                    <div class="space-y-1 bg-zinc-50 dark:bg-[#0b0b0d] border border-zinc-200 dark:border-[#27272a] rounded-xl p-2.5">
+                      <div class="flex items-center justify-between text-xs">
+                        <label for="editorOffsetXRange" data-i18n="editor.offsetX" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                          Posição Horizontal X
+                        </label>
+                        <span id="editorOffsetXVal" class="font-mono font-bold text-zinc-900 dark:text-white">0%</span>
+                      </div>
+                      <input
+                        id="editorOffsetXRange"
+                        type="range"
+                        min="-100"
+                        max="100"
+                        step="1"
+                        value="0"
+                        class="w-full accent-zinc-900 dark:accent-white cursor-pointer"
+                      />
+                    </div>
+
+                    <div class="space-y-1 bg-zinc-50 dark:bg-[#0b0b0d] border border-zinc-200 dark:border-[#27272a] rounded-xl p-2.5">
+                      <div class="flex items-center justify-between text-xs">
+                        <label for="editorOffsetYRange" data-i18n="editor.offsetY" class="font-semibold text-zinc-700 dark:text-zinc-200">
+                          Posição Vertical Y
+                        </label>
+                        <span id="editorOffsetYVal" class="font-mono font-bold text-zinc-900 dark:text-white">0%</span>
+                      </div>
+                      <input
+                        id="editorOffsetYRange"
+                        type="range"
+                        min="-100"
+                        max="100"
+                        step="1"
+                        value="0"
+                        class="w-full accent-zinc-900 dark:accent-white cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Rodapé de Ações do Editor -->
+              <div class="p-3.5 border-t border-zinc-200 dark:border-[#27272a] bg-zinc-50 dark:bg-[#0b0b0d] space-y-2 shrink-0">
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    id="editorApplyColorAllBtn"
+                    type="button"
+                    data-i18n-title="editor.applyColorAllTitle"
+                    title="Copia Brilho, Contraste, Saturação e Nitidez para todas as capas ocupadas"
+                    class="py-2.5 px-3 rounded-xl bg-zinc-200/80 hover:bg-zinc-300 border border-zinc-300 text-zinc-900 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:border-[#27272a] dark:hover:border-[#3f3f46] dark:text-zinc-100 text-xs font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-1.5"
+                  >
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span data-i18n="editor.applyColorAllBtn" class="truncate">Aplicar cor em todas</span>
+                  </button>
+
+                  <button
+                    id="editorResetBtn"
+                    type="button"
+                    class="py-2.5 px-3 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-800 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:border-[#27272a] dark:text-zinc-200 text-xs font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1.5"
+                  >
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span data-i18n="editor.resetBtn" class="truncate">Resetar capa</span>
+                  </button>
+                </div>
+
+                <button
+                  id="editorDoneBtn"
+                  type="button"
+                  data-i18n="editor.doneBtn"
+                  class="w-full py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-[#09090b] font-extrabold text-xs sm:text-sm transition-all active:scale-[0.99] shadow-sm"
+                >
+                  Concluir edição
+                </button>
+              </div>
+            </aside>
           </div>
         </div>
+      </div>
 
-        <!-- Botões secundários: Embaralhar e Limpar -->
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button
-            id="shuffleBtn"
-            type="button"
-            class="py-2.5 px-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#1b1b25] dark:hover:bg-[#252534] dark:border-[#2c2c3a] dark:text-zinc-200 active:scale-[0.98] text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1.5"
-          >
-            <svg class="w-4 h-4 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
-            </svg>
-            <span data-i18n="upload.shuffle">Embaralhar</span>
-          </button>
-
-          <button
-            id="clearAllBtn"
-            type="button"
-            class="py-2.5 px-3 rounded-xl bg-zinc-100 hover:bg-red-50 hover:border-red-300 hover:text-red-700 border border-zinc-300 text-zinc-700 dark:bg-[#1b1b25] dark:hover:bg-red-950/50 dark:hover:border-red-500/40 dark:hover:text-red-300 dark:border-[#2c2c3a] dark:text-zinc-300 active:scale-[0.98] text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-1.5"
-          >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-            <span data-i18n="upload.clearAll">Limpar todas</span>
-          </button>
-        </div>
-      </section>
-
-      <!-- Card: Título da Faixa Central + Presets -->
+      <!-- ================================================================= -->
+      <!-- TELA 2: BIBLIOTECA DE CAPAS EM TELA DEDICADA (LARGURA TOTAL)      -->
+      <!-- ================================================================= -->
       <section
-        id="bannerTitleSection"
-        class="lg:col-span-7 bg-white dark:bg-[#14141b] border border-zinc-200 dark:border-[#272733] shadow-sm shadow-zinc-200/60 dark:shadow-none rounded-2xl p-4 space-y-3 transition-colors"
+        id="viewLibrary"
+        data-view-panel="library"
+        class="hidden space-y-4"
       >
-        <div class="flex items-center justify-between gap-2">
-          <h2 data-i18n="banner.title" class="text-sm font-bold text-zinc-900 dark:text-white uppercase tracking-wider">
-            2. Título da Faixa Central
-          </h2>
-          <span data-i18n="banner.autoFit" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-            Auto-ajuste ativo
-          </span>
-        </div>
+        <!-- Topo Fixo: Busca Instantânea + Categorias -->
+        <div class="sticky top-14 sm:top-16 z-10 bg-white/95 dark:bg-[#111114]/95 backdrop-blur-md border border-zinc-200 dark:border-[#27272a] rounded-2xl p-3.5 sm:p-4 shadow-sm space-y-3 transition-colors">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div class="relative flex-1">
+              <svg
+                class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 dark:text-zinc-500"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 20l-3.5-3.5" />
+              </svg>
 
-        <input
-          id="titleInput"
-          type="text"
-          value="TOP 10 CHRISTMAS PHONK/FUNK 2026"
-          data-i18n-placeholder="banner.placeholder"
-          placeholder="Digite o título da thumb..."
-          maxlength="80"
-          class="w-full px-3.5 py-3 rounded-xl bg-zinc-50 border border-zinc-300 focus:border-purple-600 text-zinc-900 placeholder-zinc-400 dark:bg-[#0b0b0f] dark:border-[#2d2d3d] dark:focus:border-purple-500 dark:text-white dark:placeholder-zinc-500 focus:outline-none font-semibold text-sm sm:text-base transition-colors"
-        />
+              <input
+                id="librarySearchInput"
+                type="text"
+                autocomplete="off"
+                data-i18n-placeholder="library.searchPlaceholder"
+                data-i18n-aria-label="library.searchAria"
+                placeholder="Buscar Phonk pelo nome..."
+                aria-label="Buscar capa de Phonk pelo nome"
+                class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 focus:border-zinc-900 text-zinc-900 placeholder-zinc-400 dark:bg-[#0b0b0d] dark:border-[#27272a] dark:focus:border-white dark:text-white dark:placeholder-zinc-500 focus:outline-none text-xs sm:text-sm font-medium transition-colors"
+              />
 
-        <!-- Presets rápidos clicáveis -->
-        <div class="space-y-1.5">
-          <span data-i18n="banner.presetsLabel" class="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
-            Presets rápidos do canal zERO:
-          </span>
-          <div class="flex flex-wrap gap-2">
+              <button
+                id="librarySearchClearBtn"
+                type="button"
+                data-i18n-title="library.clearSearchAria"
+                data-i18n-aria-label="library.clearSearchAria"
+                title="Limpar busca"
+                aria-label="Limpar busca"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-200/70 dark:text-zinc-500 dark:hover:text-zinc-200 dark:hover:bg-[#16161a] flex items-center justify-center transition-colors text-sm font-bold"
+              >
+                ×
+              </button>
+            </div>
+
             <button
+              id="libraryFillEmptyBtn"
               type="button"
-              data-preset="TOP 10 MOST VIRAL PHONK/FUNK 2026"
-              class="preset-btn px-3 py-2 rounded-xl bg-zinc-100 hover:bg-purple-100 hover:border-purple-400 border border-zinc-300 text-zinc-800 dark:bg-[#1b1b25] dark:hover:bg-purple-500/20 dark:hover:border-purple-400/50 dark:border-[#2c2c3a] dark:text-zinc-200 text-xs font-semibold transition-all active:scale-[0.98]"
+              data-i18n-title="library.fillEmptyTitle"
+              title="Preencher espaços vazios com capas aleatórias deste filtro"
+              class="py-2.5 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-900 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:border-[#27272a] dark:hover:border-[#3f3f46] dark:text-white active:scale-[0.98] text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 shrink-0"
             >
-              VIRAL 2026
-            </button>
-            <button
-              type="button"
-              data-preset="TOP 10 CHRISTMAS PHONK/FUNK 2026"
-              class="preset-btn px-3 py-2 rounded-xl bg-zinc-100 hover:bg-emerald-100 hover:border-emerald-400 border border-zinc-300 text-zinc-800 dark:bg-[#1b1b25] dark:hover:bg-emerald-500/20 dark:hover:border-emerald-400/50 dark:border-[#2c2c3a] dark:text-zinc-200 text-xs font-semibold transition-all active:scale-[0.98]"
-            >
-              🎄 CHRISTMAS 2026
-            </button>
-            <button
-              type="button"
-              data-preset="TOP 10 MOST VIRAL PHONK/FUNK 2027"
-              class="preset-btn px-3 py-2 rounded-xl bg-zinc-100 hover:bg-purple-100 hover:border-purple-400 border border-zinc-300 text-zinc-800 dark:bg-[#1b1b25] dark:hover:bg-purple-500/20 dark:hover:border-purple-400/50 dark:border-[#2c2c3a] dark:text-zinc-200 text-xs font-semibold transition-all active:scale-[0.98]"
-            >
-              🔥 VIRAL 2027
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span data-i18n="library.fillEmpty">Completar vazios</span>
             </button>
           </div>
-        </div>
-      </section>
-    </div>
 
-    <!-- Seção 3: Gerenciador dos 10 Espaços (Editar / Substituir / Trocar Posição) -->
-    <section class="bg-white dark:bg-[#14141b] border border-zinc-200 dark:border-[#272733] shadow-sm shadow-zinc-200/60 dark:shadow-none rounded-2xl p-4 space-y-3 transition-colors">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 data-i18n="slots.title" class="text-sm font-bold text-zinc-900 dark:text-white uppercase tracking-wider">
-            3. Gerenciar os 10 Espaços
-          </h2>
-          <p id="slotModeDesc" data-i18n="slots.descNormal" class="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-            Toque em um espaço vazio para carregar ou em uma capa ocupada para editar.
+          <!-- Pills de filtro por categoria (geradas dinamicamente de ./capas/capas.json) -->
+          <div
+            id="libraryCategories"
+            role="group"
+            data-i18n-aria-label="library.categoriesAria"
+            aria-label="Filtrar capas por categoria"
+            class="flex flex-wrap items-center gap-1.5"
+          ></div>
+        </div>
+
+        <!-- Estado: Carregando catálogo -->
+        <div
+          id="libraryLoadingState"
+          class="py-16 px-4 rounded-2xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] flex flex-col items-center justify-center gap-3 text-center"
+        >
+          <span class="w-7 h-7 rounded-full border-2 border-zinc-900 dark:border-white border-t-transparent animate-spin"></span>
+          <p data-i18n="library.loading" class="text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400">
+            Carregando biblioteca de capas...
           </p>
         </div>
 
-        <!-- Botões Rápidos: Editar Capas + Modo Trocar Posição -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button
-            id="openEditorBtn"
-            type="button"
-            data-i18n-title="slots.openEditorTitle"
-            title="Abrir editor de imagem das capas carregadas"
-            class="px-3.5 py-2.5 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/30 text-purple-700 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 dark:border-purple-400/35 dark:text-purple-200 text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 active:scale-[0.98]"
-          >
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-            </svg>
-            <span data-i18n="slots.openEditorBtn">Editar capas</span>
-          </button>
-
-          <button
-            id="swapModeBtn"
-            type="button"
-            class="px-3.5 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#1b1b25] dark:hover:bg-[#252534] dark:border-[#2f2f3f] dark:text-zinc-200 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 active:scale-[0.98]"
-          >
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
-            </svg>
-            <span id="swapModeLabel" data-i18n="slots.swapBtn">Trocar posição</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Grade 5x2 das Miniaturas dos 10 Slots -->
-      <div id="slotsGrid" class="grid grid-cols-5 gap-2 sm:gap-2.5">
-        <!-- Renderizado dinamicamente via JS -->
-      </div>
-    </section>
-
-    <!-- Seção 4: Ajustes Finos (Painel Expansível Limpo) -->
-    <section class="bg-white dark:bg-[#14141b] border border-zinc-200 dark:border-[#272733] shadow-sm shadow-zinc-200/60 dark:shadow-none rounded-2xl overflow-hidden transition-colors">
-      <button
-        id="toggleFineBtn"
-        type="button"
-        class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-zinc-50 dark:hover:bg-[#191923] transition-colors"
-      >
-        <div class="flex items-center gap-2.5">
-          <svg class="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-          </svg>
-          <div>
-            <h2 data-i18n="fine.title" class="text-sm font-bold text-zinc-900 dark:text-white uppercase tracking-wider">
-              4. Ajustes Finos
-            </h2>
-            <p data-i18n="fine.subtitle" class="text-xs text-zinc-600 dark:text-zinc-400">
-              Fonte, altura da faixa, divisórias, tema e selo 12:00
-            </p>
-          </div>
-        </div>
-        <svg id="fineChevron" class="w-5 h-5 text-zinc-500 dark:text-zinc-400 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      <div id="finePanel" class="px-4 pb-5 pt-2 border-t border-zinc-200 dark:border-[#272733] space-y-5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-          <!-- Seletor de Fonte -->
-          <div class="space-y-1.5">
-            <label for="fontSelect" data-i18n="fine.fontLabel" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              Fonte do Título
-            </label>
-            <select
-              id="fontSelect"
-              class="w-full px-3 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 focus:border-purple-600 text-zinc-900 dark:bg-[#0b0b0f] dark:border-[#2d2d3d] dark:focus:border-purple-500 dark:text-white focus:outline-none text-sm font-medium transition-colors"
-            >
-              <option value="Anton" data-i18n="fine.fontAnton" selected>Anton (Padrão Condensada)</option>
-              <option value="Oswald">Oswald Bold</option>
-              <option value="Bebas Neue">Bebas Neue</option>
-              <option value="Montserrat">Montserrat Black</option>
-              <option value="Impact">Impact / Arial Black</option>
-            </select>
-          </div>
-
-          <!-- Tema da Faixa Central -->
-          <div class="space-y-1.5">
-            <span data-i18n="fine.bannerThemeLabel" class="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              Tema da Faixa Central
-            </span>
-            <div class="grid grid-cols-2 gap-2">
-              <button
-                id="themeWhiteBtn"
-                type="button"
-                data-i18n="fine.themeWhite"
-                class="py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition-all bg-white text-zinc-950 border-purple-600 shadow-sm dark:border-white"
-              >
-                Branca + Preto
-              </button>
-              <button
-                id="themeBlackBtn"
-                type="button"
-                data-i18n="fine.themeBlack"
-                class="py-2.5 px-3 rounded-xl text-xs font-bold border transition-all bg-zinc-100 text-zinc-700 border-zinc-300 hover:border-zinc-400 dark:bg-[#0b0b0f] dark:text-zinc-300 dark:border-[#2d2d3d] dark:hover:border-zinc-500"
-              >
-                Preta + Branco
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Sliders: Tamanho da Fonte, Altura da Faixa, Divisória -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <!-- Tamanho da Fonte -->
-          <div class="space-y-2 bg-zinc-50 border border-zinc-200 dark:bg-[#0b0b0f] dark:border-[#22222e] rounded-xl p-3 transition-colors">
-            <div class="flex items-center justify-between text-xs">
-              <label for="fontScaleRange" data-i18n="fine.fontSize" class="font-semibold text-zinc-700 dark:text-zinc-300">
-                Tamanho da fonte
-              </label>
-              <span id="fontScaleVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">95%</span>
-            </div>
-            <input
-              id="fontScaleRange"
-              type="range"
-              min="60"
-              max="115"
-              value="95"
-              class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
-            />
-          </div>
-
-          <!-- Altura da Faixa -->
-          <div class="space-y-2 bg-zinc-50 border border-zinc-200 dark:bg-[#0b0b0f] dark:border-[#22222e] rounded-xl p-3 transition-colors">
-            <div class="flex items-center justify-between text-xs">
-              <label for="bannerHeightRange" data-i18n="fine.bannerHeight" class="font-semibold text-zinc-700 dark:text-zinc-300">
-                Altura da faixa
-              </label>
-              <span id="bannerHeightVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">148px</span>
-            </div>
-            <input
-              id="bannerHeightRange"
-              type="range"
-              min="110"
-              max="200"
-              value="148"
-              class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
-            />
-          </div>
-
-          <!-- Divisória Preta -->
-          <div class="space-y-2 bg-zinc-50 border border-zinc-200 dark:bg-[#0b0b0f] dark:border-[#22222e] rounded-xl p-3 transition-colors">
-            <div class="flex items-center justify-between text-xs">
-              <label for="gapRange" data-i18n="fine.divider" class="font-semibold text-zinc-700 dark:text-zinc-300">
-                Divisória preta
-              </label>
-              <span id="gapVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">4px</span>
-            </div>
-            <input
-              id="gapRange"
-              type="range"
-              min="0"
-              max="10"
-              value="4"
-              class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
-            />
-          </div>
-        </div>
-
-        <!-- Toggle: Simular Selo de Tempo do YouTube (12:00) -->
-        <div class="flex items-center justify-between gap-3 bg-zinc-50 border border-zinc-200 dark:bg-[#0b0b0f] dark:border-[#22222e] rounded-xl p-3.5 transition-colors">
-          <div class="min-w-0">
-            <p data-i18n="fine.ytBadgeTitle" class="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              Simular selo de tempo do YouTube (12:00)
-            </p>
-            <p data-i18n="fine.ytBadgeDesc" class="text-[11px] text-zinc-600 dark:text-zinc-400">
-              Apenas guia visual no preview para checar a capa #10 (não aparece na imagem baixada).
-            </p>
-          </div>
-          <button
-            id="ytBadgeToggle"
-            type="button"
-            role="switch"
-            aria-checked="true"
-            class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-emerald-500 transition-colors duration-200 focus:outline-none"
-          >
-            <span
-              id="ytBadgeKnob"
-              class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow transition duration-200 translate-x-5"
-            ></span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Rodapé Limpo e Discreto com Seletor de Idioma (PT-BR | EN) -->
-    <footer class="pt-4 pb-2 border-t border-zinc-200 dark:border-[#272733]/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500 dark:text-zinc-400">
-      <p data-i18n="footer.tagline" class="text-center sm:text-left">
-        zERO Thumb Maker • Processamento 100% local no navegador
-      </p>
-
-      <div class="flex items-center gap-2">
-        <span class="inline-flex items-center gap-1 text-zinc-500 dark:text-zinc-400">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 010 18M12 3a14.5 14.5 0 000 18" />
-          </svg>
-          <span data-i18n="footer.langLabel">Idioma:</span>
-        </span>
-
+        <!-- Estado: Erro de leitura do catálogo -->
         <div
-          role="group"
-          class="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-zinc-200/80 dark:bg-[#14141b] border border-zinc-300/80 dark:border-[#272733]"
+          id="libraryErrorState"
+          class="hidden py-12 px-4 rounded-2xl bg-red-50/70 dark:bg-red-950/20 border border-red-200 dark:border-red-500/30 flex flex-col items-center justify-center gap-2.5 text-center"
         >
+          <p data-i18n="library.errorTitle" class="text-sm font-bold text-red-700 dark:text-red-300">
+            Não foi possível carregar o catálogo de capas.
+          </p>
+          <p data-i18n="library.errorHint" class="text-xs text-red-600/90 dark:text-red-300/80 max-w-md">
+            Verifique sua conexão ou abra o projeto via servidor local (HTTP/HTTPS).
+          </p>
           <button
-            id="langPtBtn"
+            id="libraryRetryBtn"
             type="button"
-            data-i18n-title="footer.switchPt"
-            data-i18n-aria-label="footer.switchPt"
-            aria-pressed="true"
-            class="px-2.5 py-1 rounded-md text-xs font-bold bg-white text-zinc-900 shadow-sm dark:bg-[#252534] dark:text-white transition-all"
+            data-i18n="library.retryBtn"
+            class="mt-1 px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors"
           >
-            PT-BR
+            Tentar novamente
           </button>
-          <span class="text-zinc-400 dark:text-zinc-600 select-none text-[10px]" aria-hidden="true">|</span>
+        </div>
+
+        <!-- Estado: Vazio -->
+        <div
+          id="libraryEmptyState"
+          class="hidden py-14 px-4 rounded-2xl bg-white dark:bg-[#111114] border border-dashed border-zinc-300 dark:border-[#27272a] flex flex-col items-center justify-center gap-3 text-center"
+        >
+          <p id="libraryEmptyMsg" data-i18n="library.emptySearch" class="text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400">
+            Nenhuma capa encontrada para a busca ou categoria atual.
+          </p>
           <button
-            id="langEnBtn"
+            id="libraryResetFiltersBtn"
             type="button"
-            data-i18n-title="footer.switchEn"
-            data-i18n-aria-label="footer.switchEn"
-            aria-pressed="false"
-            class="px-2.5 py-1 rounded-md text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200 transition-all"
+            data-i18n="library.resetFiltersBtn"
+            class="hidden px-3.5 py-2 rounded-xl bg-zinc-200 hover:bg-zinc-300 text-zinc-800 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:text-zinc-200 text-xs font-semibold transition-colors"
           >
-            EN
+            Limpar filtros
           </button>
+        </div>
+
+        <!-- Grade Responsiva Ampla (2–3 colunas no celular, 5–6 colunas no PC) -->
+        <div
+          id="libraryGrid"
+          class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-3.5 pb-6"
+        ></div>
+
+        <!-- Barra Flutuante Discreta na Parte Inferior da Biblioteca -->
+        <div
+          role="region"
+          data-i18n-aria-label="library.floatingBarAria"
+          aria-label="Barra rápida de capas selecionadas"
+          class="sticky bottom-20 lg:bottom-5 z-10 mx-auto max-w-xl"
+        >
+          <div class="rounded-2xl bg-white/95 dark:bg-[#16161a]/95 backdrop-blur-md border border-zinc-300 dark:border-[#3f3f46] px-3.5 py-2.5 shadow-2xl flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+              <span id="libraryFloatingCount" class="text-xs sm:text-sm font-extrabold text-zinc-900 dark:text-white">
+                0 / 10 capas
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                id="libraryFloatingFillBtn"
+                type="button"
+                data-i18n-title="library.fillEmptyTitle"
+                title="Preencher espaços vazios com capas aleatórias deste filtro"
+                class="py-2 px-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#27272a] dark:hover:bg-[#3f3f46] dark:border-[#3f3f46] dark:text-zinc-100 text-xs font-bold transition-all active:scale-[0.98]"
+              >
+                <span data-i18n="library.fillEmpty">Completar vazios</span>
+              </button>
+
+              <button
+                id="libraryGoStudioBtn"
+                type="button"
+                data-nav-view="studio"
+                class="py-2 px-3.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-[#09090b] text-xs font-extrabold transition-all active:scale-[0.98] flex items-center gap-1.5 shadow-sm"
+              >
+                <span data-i18n="library.goStudioBtn">Ir para o Estúdio</span>
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TELA 3: KIT YOUTUBE (PLACEHOLDER ELEGANTE • EM BREVE 5B)          -->
+      <!-- ================================================================= -->
+      <section
+        id="viewKit"
+        data-view-panel="kit"
+        class="hidden py-8 sm:py-14"
+      >
+        <div class="max-w-xl mx-auto bg-white dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] rounded-2xl p-6 sm:p-8 text-center space-y-5 shadow-sm">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold bg-zinc-100 text-zinc-700 border border-zinc-300 dark:bg-[#16161a] dark:text-zinc-300 dark:border-[#27272a]">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+            <span data-i18n="comingSoon.badge">Em breve • 5B</span>
+          </div>
+
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-zinc-100 dark:bg-[#16161a] border border-zinc-200 dark:border-[#27272a] flex items-center justify-center text-zinc-800 dark:text-white">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+
+          <div class="space-y-2">
+            <h2 data-i18n="comingSoon.kit.title" class="text-lg sm:text-xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+              Kit YouTube para Mixes
+            </h2>
+            <p data-i18n="comingSoon.kit.desc" class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Na Fase 5B você poderá gerar títulos de alto CTR, montar automaticamente a tracklist das 10 capas selecionadas com timestamps e copiar tags prontas para o seu vídeo.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <span data-i18n="comingSoon.kit.feat1" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-50 border border-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:border-[#27272a] dark:text-zinc-300">
+              Tracklist automática #1–#10
+            </span>
+            <span data-i18n="comingSoon.kit.feat2" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-50 border border-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:border-[#27272a] dark:text-zinc-300">
+              Gerador de timestamps
+            </span>
+            <span data-i18n="comingSoon.kit.feat3" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-50 border border-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:border-[#27272a] dark:text-zinc-300">
+              Templates de descrição e tags
+            </span>
+          </div>
+
+          <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              data-nav-view="studio"
+              data-i18n="comingSoon.backToStudio"
+              class="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-[#09090b] text-xs sm:text-sm font-extrabold transition-all"
+            >
+              Voltar para o Estúdio
+            </button>
+            <button
+              type="button"
+              data-nav-view="library"
+              data-i18n="comingSoon.openLibrary"
+              class="px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 border border-zinc-300 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:text-zinc-200 dark:border-[#27272a] text-xs sm:text-sm font-bold transition-all"
+            >
+              Abrir Biblioteca
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TELA 4: RASCUNHOS (PLACEHOLDER ELEGANTE • EM BREVE 5B)            -->
+      <!-- ================================================================= -->
+      <section
+        id="viewDrafts"
+        data-view-panel="drafts"
+        class="hidden py-8 sm:py-14"
+      >
+        <div class="max-w-xl mx-auto bg-white dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] rounded-2xl p-6 sm:p-8 text-center space-y-5 shadow-sm">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold bg-zinc-100 text-zinc-700 border border-zinc-300 dark:bg-[#16161a] dark:text-zinc-300 dark:border-[#27272a]">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+            <span data-i18n="comingSoon.badge">Em breve • 5B</span>
+          </div>
+
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-zinc-100 dark:bg-[#16161a] border border-zinc-200 dark:border-[#27272a] flex items-center justify-center text-zinc-800 dark:text-white">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+            </svg>
+          </div>
+
+          <div class="space-y-2">
+            <h2 data-i18n="comingSoon.drafts.title" class="text-lg sm:text-xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+              Rascunhos Salvos Localmente
+            </h2>
+            <p data-i18n="comingSoon.drafts.desc" class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Na Fase 5B você poderá salvar suas montagens de 10 capas, títulos e edições diretamente no navegador para retomar projetos ou criar variações de Teste A/B.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <span data-i18n="comingSoon.drafts.feat1" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-50 border border-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:border-[#27272a] dark:text-zinc-300">
+              Salvar projetos no navegador
+            </span>
+            <span data-i18n="comingSoon.drafts.feat2" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-50 border border-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:border-[#27272a] dark:text-zinc-300">
+              Duplicar variações A/B
+            </span>
+            <span data-i18n="comingSoon.drafts.feat3" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-50 border border-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:border-[#27272a] dark:text-zinc-300">
+              Acesso 100% offline
+            </span>
+          </div>
+
+          <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              data-nav-view="studio"
+              data-i18n="comingSoon.backToStudio"
+              class="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-[#09090b] text-xs sm:text-sm font-extrabold transition-all"
+            >
+              Voltar para o Estúdio
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TELA 5: PREFERÊNCIAS (PLACEHOLDER ELEGANTE • EM BREVE 5B)         -->
+      <!-- ================================================================= -->
+      <section
+        id="viewPreferences"
+        data-view-panel="preferences"
+        class="hidden py-8 sm:py-14"
+      >
+        <div class="max-w-xl mx-auto bg-white dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] rounded-2xl p-6 sm:p-8 text-center space-y-5 shadow-sm">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-extrabold bg-zinc-100 text-zinc-700 border border-zinc-300 dark:bg-[#16161a] dark:text-zinc-300 dark:border-[#27272a]">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+            <span data-i18n="comingSoon.badge">Em breve • 5B</span>
+          </div>
+
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-zinc-100 dark:bg-[#16161a] border border-zinc-200 dark:border-[#27272a] flex items-center justify-center text-zinc-800 dark:text-white">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </div>
+
+          <div class="space-y-2">
+            <h2 data-i18n="comingSoon.preferences.title" class="text-lg sm:text-xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+              Preferências do Estúdio
+            </h2>
+            <p data-i18n="comingSoon.preferences.desc" class="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Na Fase 5B você poderá configurar seus padrões favoritos de tipografia, cor inicial da faixa central, formato padrão de exportação e presets personalizados do canal.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <span data-i18n="comingSoon.preferences.feat1" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-50 border border-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:border-[#27272a] dark:text-zinc-300">
+              Presets personalizados
+            </span>
+            <span data-i18n="comingSoon.preferences.feat2" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-50 border border-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:border-[#27272a] dark:text-zinc-300">
+              Padrões de fonte e faixa
+            </span>
+            <span data-i18n="comingSoon.preferences.feat3" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-50 border border-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:border-[#27272a] dark:text-zinc-300">
+              Backup rápido local
+            </span>
+          </div>
+
+          <div class="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              data-nav-view="studio"
+              data-i18n="comingSoon.backToStudio"
+              class="px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-[#09090b] text-xs sm:text-sm font-extrabold transition-all"
+            >
+              Voltar para o Estúdio
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- RODAPÉ EXCLUSIVO PARA PC — OCULTO NO MOBILE / APK (hidden lg:block) -->
+    <!-- =================================================================== -->
+    <footer
+      id="desktopFooter"
+      class="hidden lg:block mt-auto border-t border-zinc-200 dark:border-zinc-800/80 bg-white dark:bg-[#09090b] transition-colors"
+    >
+      <div class="max-w-[1560px] mx-auto px-6 py-10">
+        <div class="grid grid-cols-12 gap-8 items-start">
+
+          <!-- Bloco Esquerdo: Logo (./assets/ui/logo-rodape.png ou fallback zERO) + Seletor IDIOMA em pílula -->
+          <div class="col-span-4 space-y-5">
+            <div>
+              <img
+                id="footerLogoImg"
+                alt="zERO"
+                class="hidden max-h-9 w-auto object-contain"
+              />
+              <div id="footerLogoFallback" class="inline-flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-[#16161a] border border-zinc-800 dark:border-[#27272a] flex items-center justify-center">
+                  <span data-i18n="header.logoCode" class="text-white font-black tracking-tighter text-xs">z0</span>
+                </div>
+                <span data-i18n="header.brandShort" class="text-lg font-black tracking-tight text-zinc-900 dark:text-white">
+                  zERO
+                </span>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label
+                for="footerLangSelect"
+                data-i18n="footer.langHeading"
+                class="block text-[11px] font-extrabold uppercase tracking-widest text-zinc-500 dark:text-zinc-400"
+              >
+                IDIOMA
+              </label>
+
+              <div class="relative inline-flex items-center">
+                <svg
+                  class="pointer-events-none absolute left-3.5 w-4 h-4 text-zinc-500 dark:text-zinc-400"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 010 18M12 3a14.5 14.5 0 000 18" />
+                </svg>
+
+                <select
+                  id="footerLangSelect"
+                  data-i18n-aria-label="footer.langSelectAria"
+                  aria-label="Selecionar idioma da interface"
+                  class="appearance-none rounded-full pl-9 pr-9 py-2 bg-zinc-100 hover:bg-zinc-200/80 text-zinc-900 border border-zinc-300 dark:bg-[#111114] dark:hover:bg-[#16161a] dark:text-zinc-200 dark:border-[#27272a] dark:hover:border-[#3f3f46] text-xs font-semibold cursor-pointer transition-colors focus:outline-none"
+                >
+                  <option value="pt" data-i18n="footer.langPtOption">Português (Brasil)</option>
+                  <option value="en" data-i18n="footer.langEnOption">English</option>
+                </select>
+
+                <svg
+                  class="pointer-events-none absolute right-3.5 w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.3"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Coluna Central 1: Projeto -->
+          <div class="col-span-3 space-y-3">
+            <h3 data-i18n="footer.colProject" class="text-xs font-extrabold uppercase tracking-wider text-zinc-900 dark:text-zinc-200">
+              Projeto
+            </h3>
+            <ul class="space-y-2 text-sm">
+              <li>
+                <button
+                  type="button"
+                  data-info-modal="about"
+                  data-i18n="footer.linkAbout"
+                  class="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white transition-colors font-medium"
+                >
+                  Sobre
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  data-info-modal="shortcuts"
+                  data-i18n="footer.linkShortcuts"
+                  class="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white transition-colors font-medium"
+                >
+                  Atalhos
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  data-info-modal="changelog"
+                  data-i18n="footer.linkChangelog"
+                  class="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white transition-colors font-medium"
+                >
+                  Novidades
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Coluna Central 2: Política -->
+          <div class="col-span-3 space-y-3">
+            <h3 data-i18n="footer.colPolicy" class="text-xs font-extrabold uppercase tracking-wider text-zinc-900 dark:text-zinc-200">
+              Política
+            </h3>
+            <ul class="space-y-2 text-sm">
+              <li>
+                <button
+                  type="button"
+                  data-info-modal="terms"
+                  data-i18n="footer.linkTerms"
+                  class="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white transition-colors font-medium"
+                >
+                  Termos
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  data-info-modal="privacy"
+                  data-i18n="footer.linkPrivacy"
+                  class="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white transition-colors font-medium"
+                >
+                  Privacidade
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  data-info-modal="install"
+                  data-i18n="footer.linkInstall"
+                  class="text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white transition-colors font-medium"
+                >
+                  Instalar App
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Coluna Direita: Social (Discord & YouTube com máscara PNG ./assets/ui/ ou fallback SVG) -->
+          <div class="col-span-2 space-y-3">
+            <h3 data-i18n="footer.colSocial" class="text-xs font-extrabold uppercase tracking-wider text-zinc-900 dark:text-zinc-200">
+              Social
+            </h3>
+            <div class="flex items-center gap-2.5">
+              <!-- Discord -->
+              <a
+                id="socialDiscordLink"
+                href="#"
+                data-i18n-title="footer.discordAria"
+                data-i18n-aria-label="footer.discordAria"
+                title="Abrir Discord"
+                aria-label="Abrir Discord"
+                class="social-icon-link social-discord w-10 h-10 rounded-xl bg-zinc-100 dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] flex items-center justify-center active:scale-95"
+              >
+                <span id="socialDiscordMask" class="hidden social-icon-mask" aria-hidden="true"></span>
+                <svg id="socialDiscordSvg" class="social-icon-svg w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20.317 4.369a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.029zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+                </svg>
+              </a>
+
+              <!-- YouTube -->
+              <a
+                id="socialYoutubeLink"
+                href="#"
+                data-i18n-title="footer.youtubeAria"
+                data-i18n-aria-label="footer.youtubeAria"
+                title="Abrir YouTube"
+                aria-label="Abrir YouTube"
+                class="social-icon-link social-youtube w-10 h-10 rounded-xl bg-zinc-100 dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] flex items-center justify-center active:scale-95"
+              >
+                <span id="socialYoutubeMask" class="hidden social-icon-mask" aria-hidden="true"></span>
+                <svg id="socialYoutubeSvg" class="social-icon-svg w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+                </svg>
+              </a>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="mt-8 pt-6 border-t border-zinc-200/80 dark:border-zinc-800/60 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-500">
+          <p data-i18n="footer.copyright">
+            © 2026 zERO Thumb Maker • Processamento 100% local no dispositivo
+          </p>
+          <span data-i18n="nav.version" class="font-semibold">zERO • v1.5</span>
         </div>
       </div>
     </footer>
 
   </div>
 
-  <!-- Modal / Gaveta Lateral do Editor de Imagem por Capa (Fase 3) -->
-  <div
-    id="coverEditorModal"
-    role="dialog"
-    aria-modal="true"
-    data-i18n-aria-label="editor.dialogAria"
-    aria-label="Editor de imagem da capa"
-    class="hidden fixed inset-0 z-40 flex items-end lg:items-stretch lg:justify-end"
+  <!-- ===================================================================== -->
+  <!-- BARRA DE NAVEGAÇÃO INFERIOR FIXA — MOBILE / APK (< 1024px)            -->
+  <!-- ===================================================================== -->
+  <nav
+    id="mobileBottomNav"
+    data-i18n-aria-label="nav.mobileAria"
+    aria-label="Navegação inferior"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#111114]/95 backdrop-blur-md border-t border-zinc-200 dark:border-[#27272a] pb-[env(safe-area-inset-bottom)] select-none"
   >
-    <!-- Backdrop (sutil e sem blur no desktop para manter o Preview 1280x720 visível ao lado) -->
-    <div
-      id="editorBackdrop"
-      class="fixed inset-0 bg-black/60 lg:bg-black/25 backdrop-blur-[2px] lg:backdrop-blur-none transition-opacity"
-    ></div>
+    <div class="grid grid-cols-5 h-16 px-1">
+      <!-- 1. Estúdio -->
+      <button
+        type="button"
+        data-nav-view="studio"
+        class="mobile-nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 transition-all"
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path stroke-linecap="round" d="M3 12h18" />
+        </svg>
+        <span data-i18n="nav.studio" class="text-[10px] font-bold leading-none truncate max-w-full px-1">Estúdio</span>
+      </button>
 
-    <!-- Painel do Editor -->
-    <aside
-      id="editorPanel"
-      class="relative z-10 w-full lg:max-w-[430px] max-h-[90vh] lg:max-h-none lg:h-full bg-white dark:bg-[#14141b] border-t lg:border-t-0 lg:border-l border-zinc-200 dark:border-[#272733] rounded-t-2xl lg:rounded-none shadow-2xl flex flex-col overflow-hidden transition-colors"
-    >
-      <!-- Cabeçalho Fixo do Editor -->
-      <div class="px-4 py-3 border-b border-zinc-200 dark:border-[#272733] flex items-center justify-between gap-2 shrink-0 bg-white dark:bg-[#14141b]">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-lg bg-purple-600/15 dark:bg-purple-500/20 border border-purple-500/30 text-purple-700 dark:text-purple-300 flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h3 id="editorTitle" class="text-sm sm:text-base font-bold text-zinc-900 dark:text-white truncate">
-                Editar Capa #1
-              </h3>
-              <span
-                id="editorStatusBadge"
-                class="px-2 py-0.5 rounded-full text-[10px] font-bold leading-none bg-zinc-200 text-zinc-700 dark:bg-[#232332] dark:text-zinc-300 shrink-0"
-              >
-                Original
-              </span>
-            </div>
-            <p id="editorCoverName" class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-              —
-            </p>
-          </div>
-        </div>
+      <!-- 2. Biblioteca -->
+      <button
+        type="button"
+        data-nav-view="library"
+        class="mobile-nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 transition-all"
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z" />
+        </svg>
+        <span data-i18n="nav.library" class="text-[10px] font-semibold leading-none truncate max-w-full px-1">Biblioteca</span>
+      </button>
 
-        <button
-          id="editorCloseBtn"
-          type="button"
-          data-i18n-title="editor.closeAria"
-          data-i18n-aria-label="editor.closeAria"
-          title="Fechar editor"
-          aria-label="Fechar editor"
-          class="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-[#1e1e2b] dark:hover:bg-[#29293a] dark:text-zinc-300 flex items-center justify-center text-lg font-bold transition-colors shrink-0"
-        >
-          ×
-        </button>
-      </div>
+      <!-- 3. Kit YT -->
+      <button
+        type="button"
+        data-nav-view="kit"
+        class="mobile-nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 transition-all"
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span data-i18n="nav.kitShort" class="text-[10px] font-semibold leading-none truncate max-w-full px-1">Kit YT</span>
+      </button>
 
-      <!-- Barra de Seleção Rápida dos Slots Ocupados (#1 a #10) -->
-      <div class="px-4 py-2.5 bg-zinc-50 dark:bg-[#0e0e14] border-b border-zinc-200 dark:border-[#242432] flex items-center gap-2 shrink-0 overflow-x-auto">
-        <span data-i18n="editor.quickSlotsLabel" class="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 shrink-0">
-          Capas ocupadas:
-        </span>
-        <div id="editorQuickSlotsList" class="flex items-center gap-1.5"></div>
-      </div>
+      <!-- 4. Rascunhos -->
+      <button
+        type="button"
+        data-nav-view="drafts"
+        class="mobile-nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 transition-all"
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+        </svg>
+        <span data-i18n="nav.drafts" class="text-[10px] font-semibold leading-none truncate max-w-full px-1">Rascunhos</span>
+      </button>
 
-      <!-- Corpo Rolável: Mini-Preview + Phonk Boost + Ações Rápidas + 7 Sliders -->
-      <div class="flex-1 overflow-y-auto p-4 space-y-4">
-        <!-- Bloco Superior: Mini-Preview Ao Vivo + Preset Phonk Boost + Trocar/Remover + Baixar Capa -->
-        <div class="space-y-2 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#242432] rounded-xl p-2.5">
-          <div class="flex items-stretch gap-3">
-            <div class="relative w-24 sm:w-28 shrink-0 rounded-lg overflow-hidden bg-black border border-zinc-300 dark:border-[#2d2d3d] flex items-center justify-center">
-              <canvas
-                id="editorMiniCanvas"
-                width="253"
-                height="282"
-                class="w-full h-auto block"
-              ></canvas>
-              <span
-                id="editorPreviewSlotBadge"
-                class="pointer-events-none absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-bold leading-none border border-white/15"
-              >
-                Espaço #1
-              </span>
-            </div>
+      <!-- 5. Ajustes -->
+      <button
+        type="button"
+        data-nav-view="preferences"
+        class="mobile-nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 transition-all"
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span data-i18n="nav.preferencesShort" class="text-[10px] font-semibold leading-none truncate max-w-full px-1">Ajustes</span>
+      </button>
+    </div>
+  </nav>
 
-            <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
-              <!-- Preset 1-clique: Phonk Boost -->
-              <button
-                id="editorPhonkBoostBtn"
-                type="button"
-                class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:from-purple-500 hover:to-fuchsia-500 text-white text-left shadow-md shadow-purple-600/20 active:scale-[0.98] transition-all"
-              >
-                <span class="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
-                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
-                  </svg>
-                  <span data-i18n="editor.phonkBoostBtn">Phonk Boost</span>
-                </span>
-                <span data-i18n="editor.phonkBoostDesc" class="block text-[10px] font-medium text-purple-100/90 mt-0.5 leading-tight">
-                  1-clique: +contraste, cor vibrante e nitidez
-                </span>
-              </button>
-
-              <!-- Ações rápidas da capa: Trocar imagem | Remover capa -->
-              <div class="grid grid-cols-2 gap-1.5">
-                <button
-                  id="editorReplaceBtn"
-                  type="button"
-                  class="py-2 px-2 rounded-lg bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-800 dark:bg-[#191924] dark:hover:bg-[#232333] dark:border-[#2e2e40] dark:text-zinc-200 text-[11px] font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1"
-                >
-                  <svg class="w-3.5 h-3.5 shrink-0 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12L8 8m4-4l4 4" />
-                  </svg>
-                  <span data-i18n="editor.replaceBtn" class="truncate">Trocar imagem</span>
-                </button>
-
-                <button
-                  id="editorRemoveBtn"
-                  type="button"
-                  class="py-2 px-2 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:border-red-500/30 dark:text-red-300 text-[11px] font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1"
-                >
-                  <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                  <span data-i18n="editor.removeBtn" class="truncate">Remover capa</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Botão discreto Fase 4: Baixar esta capa ajustada em PNG -->
-          <button
-            id="editorDownloadCoverBtn"
-            type="button"
-            data-i18n-title="editor.downloadCoverTitle"
-            title="Exportar esta capa individual em PNG já com os ajustes aplicados"
-            class="w-full py-2 px-3 rounded-lg bg-white hover:bg-emerald-50 border border-zinc-300 hover:border-emerald-400 text-zinc-800 hover:text-emerald-800 dark:bg-[#161620] dark:hover:bg-emerald-500/15 dark:border-[#2a2a3a] dark:hover:border-emerald-400/40 dark:text-zinc-200 dark:hover:text-emerald-300 text-xs font-semibold transition-all active:scale-[0.99] flex items-center justify-center gap-1.5"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
-            </svg>
-            <span data-i18n="editor.downloadCoverBtn" class="truncate">Baixar esta capa (PNG)</span>
-          </button>
-        </div>
-
-        <!-- Grupo 1: Cor e Nitidez -->
-        <div class="space-y-2.5">
-          <h4 data-i18n="editor.sectionColor" class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Cor e Nitidez
-          </h4>
-
-          <div class="grid grid-cols-1 gap-2.5">
-            <!-- Brilho (50% - 150%) -->
-            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
-              <div class="flex items-center justify-between text-xs">
-                <label for="editorBrightnessRange" data-i18n="editor.brightness" class="font-semibold text-zinc-700 dark:text-zinc-200">
-                  Brilho
-                </label>
-                <span id="editorBrightnessVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">100%</span>
-              </div>
-              <input
-                id="editorBrightnessRange"
-                type="range"
-                min="50"
-                max="150"
-                step="1"
-                value="100"
-                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
-              />
-            </div>
-
-            <!-- Contraste (50% - 150%) -->
-            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
-              <div class="flex items-center justify-between text-xs">
-                <label for="editorContrastRange" data-i18n="editor.contrast" class="font-semibold text-zinc-700 dark:text-zinc-200">
-                  Contraste
-                </label>
-                <span id="editorContrastVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">100%</span>
-              </div>
-              <input
-                id="editorContrastRange"
-                type="range"
-                min="50"
-                max="150"
-                step="1"
-                value="100"
-                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
-              />
-            </div>
-
-            <!-- Saturação (0% - 200%) -->
-            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
-              <div class="flex items-center justify-between text-xs">
-                <label for="editorSaturationRange" data-i18n="editor.saturation" class="font-semibold text-zinc-700 dark:text-zinc-200">
-                  Saturação
-                </label>
-                <span id="editorSaturationVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">100%</span>
-              </div>
-              <input
-                id="editorSaturationRange"
-                type="range"
-                min="0"
-                max="200"
-                step="1"
-                value="100"
-                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
-              />
-            </div>
-
-            <!-- Nitidez (0% - 100%) -->
-            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
-              <div class="flex items-center justify-between text-xs">
-                <label for="editorSharpnessRange" data-i18n="editor.sharpness" class="font-semibold text-zinc-700 dark:text-zinc-200">
-                  Nitidez
-                </label>
-                <span id="editorSharpnessVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">0%</span>
-              </div>
-              <input
-                id="editorSharpnessRange"
-                type="range"
-                min="0"
-                max="100"
-                step="1"
-                value="0"
-                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
-              />
-            </div>
-          </div>
-        </div>
-
-        <!-- Grupo 2: Enquadramento (Zoom e Posição X/Y) -->
-        <div class="space-y-2.5">
-          <h4 data-i18n="editor.sectionCrop" class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Enquadramento (Zoom e Posição)
-          </h4>
-
-          <div class="grid grid-cols-1 gap-2.5">
-            <!-- Zoom (1.0x - 2.2x) -->
-            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
-              <div class="flex items-center justify-between text-xs">
-                <label for="editorZoomRange" data-i18n="editor.zoom" class="font-semibold text-zinc-700 dark:text-zinc-200">
-                  Zoom
-                </label>
-                <span id="editorZoomVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">1.0x</span>
-              </div>
-              <input
-                id="editorZoomRange"
-                type="range"
-                min="1"
-                max="2.2"
-                step="0.01"
-                value="1"
-                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
-              />
-            </div>
-
-            <!-- Posição Horizontal X (-100% - 100%) -->
-            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
-              <div class="flex items-center justify-between text-xs">
-                <label for="editorOffsetXRange" data-i18n="editor.offsetX" class="font-semibold text-zinc-700 dark:text-zinc-200">
-                  Posição Horizontal X
-                </label>
-                <span id="editorOffsetXVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">0%</span>
-              </div>
-              <input
-                id="editorOffsetXRange"
-                type="range"
-                min="-100"
-                max="100"
-                step="1"
-                value="0"
-                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
-              />
-            </div>
-
-            <!-- Posição Vertical Y (-100% - 100%) -->
-            <div class="space-y-1.5 bg-zinc-50 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#22222e] rounded-xl p-2.5">
-              <div class="flex items-center justify-between text-xs">
-                <label for="editorOffsetYRange" data-i18n="editor.offsetY" class="font-semibold text-zinc-700 dark:text-zinc-200">
-                  Posição Vertical Y
-                </label>
-                <span id="editorOffsetYVal" class="font-mono font-bold text-purple-600 dark:text-purple-400">0%</span>
-              </div>
-              <input
-                id="editorOffsetYRange"
-                type="range"
-                min="-100"
-                max="100"
-                step="1"
-                value="0"
-                class="w-full accent-purple-600 dark:accent-purple-500 cursor-pointer"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Rodapé Fixo de Ações do Editor -->
-      <div class="p-3.5 border-t border-zinc-200 dark:border-[#272733] bg-zinc-50 dark:bg-[#101017] space-y-2 shrink-0">
-        <div class="grid grid-cols-2 gap-2">
-          <button
-            id="editorApplyColorAllBtn"
-            type="button"
-            data-i18n-title="editor.applyColorAllTitle"
-            title="Copia Brilho, Contraste, Saturação e Nitidez para todas as capas ocupadas"
-            class="py-2.5 px-3 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/30 text-purple-700 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 dark:border-purple-400/35 dark:text-purple-200 text-xs font-bold transition-all active:scale-[0.98] flex items-center justify-center gap-1.5"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-            </svg>
-            <span data-i18n="editor.applyColorAllBtn" class="truncate">Aplicar cor em todas</span>
-          </button>
-
-          <button
-            id="editorResetBtn"
-            type="button"
-            class="py-2.5 px-3 rounded-xl bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-800 dark:bg-[#1b1b26] dark:hover:bg-[#252534] dark:border-[#2f2f40] dark:text-zinc-200 text-xs font-semibold transition-all active:scale-[0.98] flex items-center justify-center gap-1.5"
-          >
-            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            <span data-i18n="editor.resetBtn" class="truncate">Resetar capa</span>
-          </button>
-        </div>
-
-        <button
-          id="editorDoneBtn"
-          type="button"
-          data-i18n="editor.doneBtn"
-          class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 dark:hover:bg-emerald-400 text-zinc-950 font-bold text-xs sm:text-sm transition-all active:scale-[0.99] shadow-md shadow-emerald-500/20"
-        >
-          Concluir
-        </button>
-      </div>
-    </aside>
-  </div>
-
-  <!-- Modal de Visualização Ampliada e Download de Capa Individual (Fase 4) -->
+  <!-- ===================================================================== -->
+  <!-- MODAL DE VISUALIZAÇÃO E DOWNLOAD DE CAPA INDIVIDUAL (FASE 4)          -->
+  <!-- ===================================================================== -->
   <div
     id="coverPreviewModal"
     role="dialog"
@@ -1078,29 +1897,26 @@
     aria-labelledby="coverModalTitle"
     data-i18n-aria-label="library.modalDialogAria"
     aria-label="Visualizar e baixar capa"
-    class="hidden fixed inset-0 z-[45] flex items-center justify-center p-3 sm:p-5"
+    class="hidden fixed inset-0 z-[55] flex items-center justify-center p-3 sm:p-5"
   >
-    <!-- Backdrop fechável ao clicar fora -->
     <div
       id="coverModalBackdrop"
-      class="fixed inset-0 bg-black/75 backdrop-blur-[3px] transition-opacity"
+      class="fixed inset-0 bg-black/80 backdrop-blur-[3px] transition-opacity"
     ></div>
 
-    <!-- Card do Modal -->
     <div
-      class="relative z-10 w-full max-w-sm sm:max-w-[420px] max-h-[92vh] overflow-y-auto rounded-2xl bg-white dark:bg-[#14141b] border border-zinc-200 dark:border-[#272733] shadow-2xl p-4 sm:p-5 space-y-3.5 transition-colors"
+      class="relative z-10 w-full max-w-sm sm:max-w-[420px] max-h-[92dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] shadow-2xl p-4 sm:p-5 space-y-3.5 transition-colors studio-scroll"
     >
-      <!-- Cabeçalho: Categoria + Selo de Slot + Nome do Phonk + Botão X -->
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0 space-y-1">
           <div class="flex flex-wrap items-center gap-1.5">
             <span
               id="coverModalCategoryBadge"
-              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800 border border-purple-300 dark:bg-purple-500/20 dark:text-purple-200 dark:border-purple-400/35"
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-800 border border-zinc-300 dark:bg-[#16161a] dark:text-zinc-200 dark:border-[#27272a]"
             ></span>
             <span
               id="coverModalSlotBadge"
-              class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-400/35"
+              class="hidden inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/35"
             ></span>
           </div>
           <h3
@@ -1116,15 +1932,14 @@
           data-i18n-aria-label="library.modalCloseAria"
           title="Fechar visualização da capa"
           aria-label="Fechar visualização da capa"
-          class="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-[#1e1e2b] dark:hover:bg-[#29293a] dark:text-zinc-300 flex items-center justify-center text-lg font-bold transition-colors shrink-0"
+          class="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:text-zinc-300 flex items-center justify-center text-lg font-bold transition-colors shrink-0"
         >
           ×
         </button>
       </div>
 
-      <!-- Preview Ampliado 1:1 com Bordas Arredondadas -->
       <div
-        class="relative w-full max-w-[300px] sm:max-w-[340px] mx-auto aspect-square rounded-2xl overflow-hidden bg-zinc-100 dark:bg-[#0b0b0f] border border-zinc-200 dark:border-[#272733] shadow-md"
+        class="relative w-full max-w-[300px] sm:max-w-[340px] mx-auto aspect-square rounded-2xl overflow-hidden bg-zinc-100 dark:bg-[#09090b] border border-zinc-200 dark:border-[#27272a] shadow-md"
       >
         <img
           id="coverModalImg"
@@ -1134,20 +1949,18 @@
         />
       </div>
 
-      <!-- Aviso de Compatibilidade Mobile e Editores -->
       <p
         data-i18n="library.modalFormatHint"
-        class="text-[11px] text-center text-zinc-600 dark:text-zinc-400 leading-relaxed"
+        class="text-[11px] text-center text-zinc-500 dark:text-zinc-400 leading-relaxed"
       >
         Compatível com galeria Android/iOS, CapCut, Avee Player e PicsArt.
       </p>
 
-      <!-- Botões de Download (PNG Principal + JPG Secundário) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <button
           id="coverModalDownloadPngBtn"
           type="button"
-          class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 dark:hover:bg-emerald-400 active:scale-[0.99] text-zinc-950 font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+          class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 dark:hover:bg-emerald-400 active:scale-[0.99] text-zinc-950 font-extrabold text-sm transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/15"
         >
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
@@ -1158,20 +1971,19 @@
         <button
           id="coverModalDownloadJpgBtn"
           type="button"
-          class="w-full py-3 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-300 dark:bg-[#1b1b25] dark:hover:bg-[#242433] dark:text-white dark:border-[#2f2f3f] active:scale-[0.99] font-semibold text-sm transition-all flex items-center justify-center gap-2"
+          class="w-full py-3 px-4 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-300 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:text-white dark:border-[#27272a] active:scale-[0.99] font-semibold text-sm transition-all flex items-center justify-center gap-2"
         >
-          <svg class="w-4 h-4 shrink-0 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <svg class="w-4 h-4 shrink-0 text-zinc-600 dark:text-zinc-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
           </svg>
           <span data-i18n="library.modalDownloadJpg">Baixar JPG</span>
         </button>
       </div>
 
-      <!-- Botão de Ação Rápida: Adicionar à Thumb / Remover da Thumb -->
       <button
         id="coverModalToggleGridBtn"
         type="button"
-        class="w-full py-2.5 px-4 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/30 text-purple-800 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 dark:border-purple-400/35 dark:text-purple-200 font-bold text-xs sm:text-sm transition-all active:scale-[0.99] flex items-center justify-center gap-2"
+        class="w-full py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-[#09090b] font-bold text-xs sm:text-sm transition-all active:scale-[0.99] flex items-center justify-center gap-2"
       >
         <span id="coverModalToggleGridIcon" class="inline-flex items-center justify-center shrink-0" aria-hidden="true"></span>
         <span id="coverModalToggleGridLabel" data-i18n="library.modalAddToThumb">Adicionar à Thumb</span>
@@ -1179,16 +1991,88 @@
     </div>
   </div>
 
-  <!-- Toast de Feedback Visual -->
+  <!-- ===================================================================== -->
+  <!-- MODAL INFORMATIVO DO RODAPÉ PC (SOBRE, ATALHOS, NOVIDADES, POLÍTICAS) -->
+  <!-- ===================================================================== -->
+  <div
+    id="infoModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="infoModalTitle"
+    class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4"
+  >
+    <div
+      id="infoModalBackdrop"
+      class="fixed inset-0 bg-black/80 backdrop-blur-[3px] transition-opacity"
+    ></div>
+
+    <div class="relative z-10 w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#111114] border border-zinc-200 dark:border-[#27272a] shadow-2xl p-5 sm:p-6 space-y-4 studio-scroll transition-colors">
+      <div class="flex items-start justify-between gap-3">
+        <div class="space-y-1.5 min-w-0">
+          <span
+            id="infoModalBadge"
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-700 border border-zinc-300 dark:bg-[#16161a] dark:text-zinc-300 dark:border-[#27272a]"
+          ></span>
+          <h2
+            id="infoModalTitle"
+            class="text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white"
+          ></h2>
+        </div>
+
+        <button
+          id="infoModalCloseXBtn"
+          type="button"
+          data-i18n-title="infoModal.closeAria"
+          data-i18n-aria-label="infoModal.closeAria"
+          title="Fechar janela"
+          aria-label="Fechar janela"
+          class="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:text-zinc-300 flex items-center justify-center text-lg font-bold transition-colors shrink-0"
+        >
+          ×
+        </button>
+      </div>
+
+      <!-- Conteúdo dinâmico 100% traduzido via i18n -->
+      <div id="infoModalBody" class="space-y-3 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed"></div>
+
+      <!-- Ação opcional de Instalação Nativa PWA (visível apenas no modal "Instalar App" quando disponível) -->
+      <button
+        id="infoModalInstallBtn"
+        type="button"
+        data-i18n="infoModal.install.installNowBtn"
+        class="hidden w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 dark:hover:bg-emerald-400 text-zinc-950 font-extrabold text-sm transition-all shadow-lg shadow-emerald-500/15"
+      >
+        Instalar Aplicativo Agora
+      </button>
+
+      <div class="pt-1 flex justify-end">
+        <button
+          id="infoModalCloseBtn"
+          type="button"
+          data-i18n="infoModal.closeBtn"
+          class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-[#27272a] dark:hover:bg-[#3f3f46] dark:text-white text-xs sm:text-sm font-bold transition-colors"
+        >
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST DE FEEDBACK VISUAL (ACIMA DA BOTTOM BAR NO MOBILE)              -->
+  <!-- ===================================================================== -->
   <div
     id="toast"
+    role="status"
+    aria-live="polite"
     data-i18n="toast.ready"
-    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-zinc-900/95 border border-purple-500/40 text-white text-xs sm:text-sm font-semibold shadow-2xl opacity-0 pointer-events-none translate-y-3 transition-all duration-200 max-w-[92vw] text-center"
+    class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[65] px-4 py-2.5 rounded-xl bg-zinc-900/95 dark:bg-[#16161a]/95 border border-zinc-700 dark:border-[#3f3f46] text-white text-xs sm:text-sm font-semibold shadow-2xl opacity-0 pointer-events-none translate-y-3 transition-all duration-200 max-w-[92vw] text-center"
   >
     Pronto!
   </div>
 
-  <!-- Scripts Modulares (i18n.js -> app.js -> editor.js -> library.js) -->
+  <!-- Scripts Modulares (config.js -> i18n.js -> app.js -> editor.js -> library.js) -->
+  <script src="./js/config.js"></script>
   <script src="./js/i18n.js"></script>
   <script src="./js/app.js"></script>
   <script src="./js/editor.js"></script>

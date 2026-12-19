@@ -7,6 +7,14 @@
   const TOTAL_SLOTS = 10;
   const SAFE_MARGIN_X = 32; // Margem lateral segura para o título nunca encostar nas bordas
   const THEME_STORAGE_KEY = 'zero_theme';
+  const SIDEBAR_STORAGE_KEY = 'zero_sidebar_collapsed';
+  const VALID_VIEWS = Object.freeze([
+    'studio',
+    'library',
+    'kit',
+    'drafts',
+    'preferences',
+  ]);
 
   const translate = (key, params) =>
     typeof window.t === 'function' ? window.t(key, params) : key;
@@ -125,11 +133,16 @@
     pendingSingleSlot: null,
     editingSlotIndex: null,
     uiTheme: 'dark',      // 'dark' (padrão inicial) | 'light'
+    activeView: 'studio', // 'studio' | 'library' | 'kit' | 'drafts' | 'preferences'
+    sidebarCollapsed: false,
+    activeInfoModalKey: null,
   };
 
   const slotChangeListeners = [];
   let slotEditHandler = null;
+  let editorCloseHandler = null;
   let rafRenderId = null;
+  let deferredInstallPrompt = null;
 
   // =========================================================
   // 2. REFERÊNCIAS DE ELEMENTOS DO DOM
@@ -139,11 +152,15 @@
 
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   const metaThemeColor = document.getElementById('metaThemeColor');
+  const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+  const currentViewTitleEl = document.getElementById('currentViewTitle');
+  const currentViewSubtitleEl = document.getElementById('currentViewSubtitle');
 
   const dropZone = document.getElementById('dropZone');
   const dragOverlay = document.getElementById('dragOverlay');
   const ytDurationBadge = document.getElementById('ytDurationBadge');
   const filledBadge = document.getElementById('filledBadge');
+  const libraryFloatingCount = document.getElementById('libraryFloatingCount');
   const canvasHint = document.getElementById('canvasHint');
 
   const batchInput = document.getElementById('batchInput');
@@ -183,6 +200,16 @@
   const downloadJpgBtn = document.getElementById('downloadJpgBtn');
   const toastEl = document.getElementById('toast');
 
+  // Referências do Modal Informativo do Rodapé PC
+  const infoModalEl = document.getElementById('infoModal');
+  const infoModalBackdropEl = document.getElementById('infoModalBackdrop');
+  const infoModalBadgeEl = document.getElementById('infoModalBadge');
+  const infoModalTitleEl = document.getElementById('infoModalTitle');
+  const infoModalBodyEl = document.getElementById('infoModalBody');
+  const infoModalInstallBtn = document.getElementById('infoModalInstallBtn');
+  const infoModalCloseXBtn = document.getElementById('infoModalCloseXBtn');
+  const infoModalCloseBtn = document.getElementById('infoModalCloseBtn');
+
   let toastTimer = null;
 
   // =========================================================
@@ -217,7 +244,7 @@
     document.documentElement.classList.toggle('dark', isDark);
 
     if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', isDark ? '#0b0b0f' : '#f4f4f7');
+      metaThemeColor.setAttribute('content', isDark ? '#09090b' : '#f4f4f5');
     }
 
     if (persist) {
@@ -239,11 +266,494 @@
   }
 
   // =========================================================
+  // 3.5 NAVEGAÇÃO RESPONSIVA (SIDEBAR PC + BOTTOM BAR MOBILE)
+  // =========================================================
+
+  function detectSavedSidebarCollapsed() {
+    try {
+      return localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function updateSidebarToggleA11y() {
+    if (!sidebarToggleBtn) return;
+    const collapsed = state.sidebarCollapsed;
+    const key = collapsed ? 'nav.expandSidebar' : 'nav.collapseSidebar';
+    const label = translate(key);
+    sidebarToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    sidebarToggleBtn.setAttribute('title', label);
+    sidebarToggleBtn.setAttribute('aria-label', label);
+    sidebarToggleBtn.setAttribute('data-i18n-title', key);
+    sidebarToggleBtn.setAttribute('data-i18n-aria-label', key);
+  }
+
+  function applySidebarCollapsed(collapsed, persist = false) {
+    state.sidebarCollapsed = Boolean(collapsed);
+    if (state.sidebarCollapsed) {
+      document.documentElement.setAttribute('data-sidebar', 'collapsed');
+    } else {
+      document.documentElement.removeAttribute('data-sidebar');
+    }
+
+    if (persist) {
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, state.sidebarCollapsed ? '1' : '0');
+      } catch (_) {
+        // Ignora bloqueio de localStorage
+      }
+    }
+
+    updateSidebarToggleA11y();
+  }
+
+  if (sidebarToggleBtn) {
+    sidebarToggleBtn.addEventListener('click', () => {
+      applySidebarCollapsed(!state.sidebarCollapsed, true);
+    });
+  }
+
+  function syncNavigationUI() {
+    const view = state.activeView;
+
+    // Painéis de tela
+    document.querySelectorAll('[data-view-panel]').forEach((panel) => {
+      const isTarget = panel.getAttribute('data-view-panel') === view;
+      panel.classList.toggle('hidden', !isTarget);
+    });
+
+    // Título e subtítulo do Header superior
+    if (currentViewTitleEl) {
+      const titleKey = `header.viewTitle.${view}`;
+      currentViewTitleEl.setAttribute('data-i18n', titleKey);
+      currentViewTitleEl.textContent = translate(titleKey);
+    }
+    if (currentViewSubtitleEl) {
+      const subKey = `header.viewSubtitle.${view}`;
+      currentViewSubtitleEl.setAttribute('data-i18n', subKey);
+      currentViewSubtitleEl.textContent = translate(subKey);
+    }
+
+    // Botões da Sidebar Desktop
+    document.querySelectorAll('.sidebar-nav-btn[data-nav-view]').forEach((btn) => {
+      const isActive = btn.getAttribute('data-nav-view') === view;
+      if (isActive) {
+        btn.setAttribute('aria-current', 'page');
+        btn.className =
+          'sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold bg-zinc-900 text-white dark:bg-white dark:text-[#09090b] shadow-sm transition-all';
+      } else {
+        btn.removeAttribute('aria-current');
+        btn.className =
+          'sidebar-nav-btn w-full h-10 px-3 rounded-xl flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-[#16161a] transition-all';
+      }
+
+      // Ajusta contraste do badge interno da Biblioteca na sidebar quando ativo/inativo
+      const libCountEl = btn.querySelector('#sidebarLibraryCountBadge');
+      if (libCountEl) {
+        libCountEl.className = isActive
+          ? 'sidebar-expanded-only px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none bg-white/20 text-white dark:bg-zinc-900/15 dark:text-[#09090b] shrink-0'
+          : 'sidebar-expanded-only px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none bg-zinc-200/80 text-zinc-700 dark:bg-[#27272a] dark:text-zinc-300 shrink-0';
+      }
+    });
+
+    // Botões da Bottom Bar Mobile
+    document.querySelectorAll('.mobile-nav-btn[data-nav-view]').forEach((btn) => {
+      const isActive = btn.getAttribute('data-nav-view') === view;
+      if (isActive) {
+        btn.setAttribute('aria-current', 'page');
+        btn.className =
+          'mobile-nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 bg-zinc-900 text-white dark:bg-white dark:text-[#09090b] shadow-sm transition-all';
+      } else {
+        btn.removeAttribute('aria-current');
+        btn.className =
+          'mobile-nav-btn flex flex-col items-center justify-center gap-1 rounded-xl my-1 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200 transition-all';
+      }
+    });
+  }
+
+  function navigateTo(viewName) {
+    const nextView = VALID_VIEWS.includes(viewName) ? viewName : 'studio';
+    const changed = state.activeView !== nextView;
+    state.activeView = nextView;
+
+    // Se sair do Estúdio no mobile com o editor aberto em modal, fecha-o suavemente
+    if (
+      changed &&
+      nextView !== 'studio' &&
+      window.innerWidth < 1024 &&
+      typeof editorCloseHandler === 'function'
+    ) {
+      editorCloseHandler();
+    }
+
+    syncNavigationUI();
+
+    if (changed) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (nextView === 'studio') {
+        renderCanvas(false);
+      }
+    }
+  }
+
+  document.querySelectorAll('[data-nav-view]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const targetView = el.getAttribute('data-nav-view');
+      if (targetView) {
+        navigateTo(targetView);
+      }
+    });
+  });
+
+  // =========================================================
+  // 3.8 ASSETS DA UI (./assets/ui/) + LINKS SOCIAIS + MODAIS
+  // =========================================================
+
+  function ensureRelativeAssetPath(rawPath, fallbackPath) {
+    const clean = String(rawPath || fallbackPath || '')
+      .trim()
+      .replace(/\\/g, '/');
+    if (!clean) return '';
+    if (clean.startsWith('./')) return clean;
+    if (clean.startsWith('/')) return `.${clean}`;
+    return `./${clean}`;
+  }
+
+  function setupLogoWithFallback(imgId, fallbackId, rawPath) {
+    const imgEl = document.getElementById(imgId);
+    const fallbackEl = document.getElementById(fallbackId);
+    if (!imgEl || !fallbackEl) return;
+
+    const safePath = ensureRelativeAssetPath(rawPath, '');
+    if (!safePath) {
+      imgEl.classList.add('hidden');
+      fallbackEl.classList.remove('hidden');
+      return;
+    }
+
+    imgEl.onload = () => {
+      if (imgEl.naturalWidth > 0) {
+        imgEl.classList.remove('hidden');
+        fallbackEl.classList.add('hidden');
+      } else {
+        imgEl.classList.add('hidden');
+        fallbackEl.classList.remove('hidden');
+      }
+    };
+
+    imgEl.onerror = () => {
+      imgEl.classList.add('hidden');
+      fallbackEl.classList.remove('hidden');
+    };
+
+    imgEl.src = safePath;
+  }
+
+  function setupSocialButton({
+    linkId,
+    maskId,
+    svgId,
+    iconPath,
+    configKey,
+    emptyToastKey,
+  }) {
+    const linkEl = document.getElementById(linkId);
+    const maskEl = document.getElementById(maskId);
+    const svgEl = document.getElementById(svgId);
+    if (!linkEl || !maskEl || !svgEl) return;
+
+    // 1. Verifica via Image() se o PNG branco transparente existe em ./assets/ui/
+    const safeIconPath = ensureRelativeAssetPath(iconPath, '');
+    if (safeIconPath) {
+      const probe = new Image();
+      probe.onload = () => {
+        if (probe.naturalWidth > 0) {
+          const cssUrl = `url("${safeIconPath}")`;
+          maskEl.style.webkitMaskImage = cssUrl;
+          maskEl.style.maskImage = cssUrl;
+          maskEl.classList.remove('hidden');
+          svgEl.classList.add('hidden');
+        }
+      };
+      probe.onerror = () => {
+        maskEl.classList.add('hidden');
+        svgEl.classList.remove('hidden');
+      };
+      probe.src = safeIconPath;
+    }
+
+    // 2. Configura link externo ou toast caso vazio em window.ZERO_CONFIG
+    const applyHrefFromConfig = () => {
+      const socialCfg = (window.ZERO_CONFIG && window.ZERO_CONFIG.social) || {};
+      const url = String(socialCfg[configKey] || '').trim();
+      if (url) {
+        linkEl.setAttribute('href', url);
+        linkEl.setAttribute('target', '_blank');
+        linkEl.setAttribute('rel', 'noopener noreferrer');
+      } else {
+        linkEl.setAttribute('href', '#');
+        linkEl.removeAttribute('target');
+        linkEl.removeAttribute('rel');
+      }
+      return url;
+    };
+
+    applyHrefFromConfig();
+
+    linkEl.addEventListener('click', (e) => {
+      const url = applyHrefFromConfig();
+      if (!url) {
+        e.preventDefault();
+        showToast(translate(emptyToastKey));
+      }
+    });
+  }
+
+  function initUiAssetsAndSocial() {
+    const cfg = window.ZERO_CONFIG || {};
+    const uiAssets = cfg.uiAssets || {};
+
+    setupLogoWithFallback(
+      'sidebarLogoImg',
+      'sidebarLogoFallback',
+      uiAssets.logoSidebar || './assets/ui/logo-sidebar.png'
+    );
+
+    setupLogoWithFallback(
+      'footerLogoImg',
+      'footerLogoFallback',
+      uiAssets.logoFooter || './assets/ui/logo-rodape.png'
+    );
+
+    setupSocialButton({
+      linkId: 'socialDiscordLink',
+      maskId: 'socialDiscordMask',
+      svgId: 'socialDiscordSvg',
+      iconPath: uiAssets.iconDiscord || './assets/ui/icon-discord.png',
+      configKey: 'discordUrl',
+      emptyToastKey: 'toast.discordNotConfigured',
+    });
+
+    setupSocialButton({
+      linkId: 'socialYoutubeLink',
+      maskId: 'socialYoutubeMask',
+      svgId: 'socialYoutubeSvg',
+      iconPath: uiAssets.iconYoutube || './assets/ui/icon-youtube.png',
+      configKey: 'youtubeUrl',
+      emptyToastKey: 'toast.youtubeNotConfigured',
+    });
+  }
+
+  // Captura de instalação PWA (beforeinstallprompt)
+  function isRunningStandalone() {
+    return Boolean(
+      (window.matchMedia &&
+        window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true
+    );
+  }
+
+  function syncInfoModalInstallBtn() {
+    if (!infoModalInstallBtn) return;
+    const showInstallBtn =
+      state.activeInfoModalKey === 'install' &&
+      Boolean(deferredInstallPrompt) &&
+      !isRunningStandalone();
+    infoModalInstallBtn.classList.toggle('hidden', !showInstallBtn);
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    syncInfoModalInstallBtn();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    syncInfoModalInstallBtn();
+    showToast(translate('toast.appInstalled'));
+    if (state.activeInfoModalKey === 'install') {
+      renderInfoModalContent('install');
+    }
+  });
+
+  if (infoModalInstallBtn) {
+    infoModalInstallBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      try {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+      } catch (_) {
+        // Ignora cancelamento do prompt
+      } finally {
+        deferredInstallPrompt = null;
+        syncInfoModalInstallBtn();
+      }
+    });
+  }
+
+  function createParagraph(text, extraClass = '') {
+    const p = document.createElement('p');
+    p.className = extraClass || 'text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed';
+    p.textContent = text;
+    return p;
+  }
+
+  function renderInfoModalContent(modalKey) {
+    if (!infoModalEl || !infoModalBadgeEl || !infoModalTitleEl || !infoModalBodyEl) {
+      return;
+    }
+
+    infoModalBodyEl.innerHTML = '';
+
+    if (modalKey === 'about') {
+      infoModalBadgeEl.textContent = translate('infoModal.about.badge');
+      infoModalTitleEl.textContent = translate('infoModal.about.title');
+      infoModalBodyEl.appendChild(createParagraph(translate('infoModal.about.p1')));
+      infoModalBodyEl.appendChild(createParagraph(translate('infoModal.about.p2')));
+    } else if (modalKey === 'shortcuts') {
+      infoModalBadgeEl.textContent = translate('infoModal.shortcuts.badge');
+      infoModalTitleEl.textContent = translate('infoModal.shortcuts.title');
+
+      const list = document.createElement('div');
+      list.className = 'space-y-2';
+      ['1', '2', '3', '4', '5'].forEach((idx) => {
+        const row = document.createElement('div');
+        row.className =
+          'p-3 rounded-xl bg-zinc-50 dark:bg-[#16161a] border border-zinc-200 dark:border-[#27272a] flex flex-col sm:flex-row sm:items-center justify-between gap-1.5';
+
+        const kbd = document.createElement('kbd');
+        kbd.className =
+          'inline-flex items-center self-start px-2.5 py-1 rounded-lg bg-white dark:bg-[#09090b] border border-zinc-300 dark:border-[#3f3f46] text-zinc-900 dark:text-white font-mono text-xs font-bold shrink-0';
+        kbd.textContent = translate(`infoModal.shortcuts.s${idx}Key`);
+
+        const desc = document.createElement('span');
+        desc.className = 'text-xs text-zinc-600 dark:text-zinc-300 sm:text-right';
+        desc.textContent = translate(`infoModal.shortcuts.s${idx}Desc`);
+
+        row.appendChild(kbd);
+        row.appendChild(desc);
+        list.appendChild(row);
+      });
+      infoModalBodyEl.appendChild(list);
+    } else if (modalKey === 'changelog') {
+      infoModalBadgeEl.textContent = translate('infoModal.changelog.badge');
+      infoModalTitleEl.textContent = translate('infoModal.changelog.title');
+
+      const items = [
+        { t: 'infoModal.changelog.v5aTitle', d: 'infoModal.changelog.v5aDesc', highlight: true },
+        { t: 'infoModal.changelog.v4Title', d: 'infoModal.changelog.v4Desc', highlight: false },
+        { t: 'infoModal.changelog.v3Title', d: 'infoModal.changelog.v3Desc', highlight: false },
+      ];
+
+      items.forEach((entry) => {
+        const box = document.createElement('div');
+        box.className = entry.highlight
+          ? 'p-3.5 rounded-xl bg-zinc-100 dark:bg-[#16161a] border border-zinc-300 dark:border-[#3f3f46] space-y-1'
+          : 'p-3.5 rounded-xl bg-zinc-50 dark:bg-[#0b0b0d] border border-zinc-200 dark:border-[#27272a] space-y-1';
+
+        const h = document.createElement('h3');
+        h.className = 'text-xs sm:text-sm font-extrabold text-zinc-900 dark:text-white';
+        h.textContent = translate(entry.t);
+
+        const d = document.createElement('p');
+        d.className = 'text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed';
+        d.textContent = translate(entry.d);
+
+        box.appendChild(h);
+        box.appendChild(d);
+        infoModalBodyEl.appendChild(box);
+      });
+    } else if (modalKey === 'terms') {
+      infoModalBadgeEl.textContent = translate('infoModal.terms.badge');
+      infoModalTitleEl.textContent = translate('infoModal.terms.title');
+      infoModalBodyEl.appendChild(createParagraph(translate('infoModal.terms.p1')));
+      infoModalBodyEl.appendChild(createParagraph(translate('infoModal.terms.p2')));
+    } else if (modalKey === 'privacy') {
+      infoModalBadgeEl.textContent = translate('infoModal.privacy.badge');
+      infoModalTitleEl.textContent = translate('infoModal.privacy.title');
+      infoModalBodyEl.appendChild(createParagraph(translate('infoModal.privacy.p1')));
+      infoModalBodyEl.appendChild(createParagraph(translate('infoModal.privacy.p2')));
+    } else if (modalKey === 'install') {
+      infoModalBadgeEl.textContent = translate('infoModal.install.badge');
+      infoModalTitleEl.textContent = translate('infoModal.install.title');
+
+      if (isRunningStandalone()) {
+        const installedBanner = document.createElement('div');
+        installedBanner.className =
+          'p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-bold';
+        installedBanner.textContent = translate('infoModal.install.alreadyInstalled');
+        infoModalBodyEl.appendChild(installedBanner);
+      } else {
+        infoModalBodyEl.appendChild(createParagraph(translate('infoModal.install.p1')));
+
+        const stepsList = document.createElement('div');
+        stepsList.className = 'space-y-2 pt-1';
+        ['stepDesktop', 'stepAndroid', 'stepIos'].forEach((stepKey) => {
+          const item = document.createElement('div');
+          item.className =
+            'p-3 rounded-xl bg-zinc-50 dark:bg-[#16161a] border border-zinc-200 dark:border-[#27272a] text-xs text-zinc-700 dark:text-zinc-300';
+          item.textContent = translate(`infoModal.install.${stepKey}`);
+          stepsList.appendChild(item);
+        });
+        infoModalBodyEl.appendChild(stepsList);
+      }
+    }
+
+    syncInfoModalInstallBtn();
+  }
+
+  function openInfoModal(modalKey) {
+    if (!infoModalEl || !modalKey) return;
+    state.activeInfoModalKey = modalKey;
+    renderInfoModalContent(modalKey);
+    infoModalEl.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+
+    requestAnimationFrame(() => {
+      if (infoModalCloseBtn) {
+        infoModalCloseBtn.focus();
+      }
+    });
+  }
+
+  function closeInfoModal() {
+    if (!infoModalEl || !state.activeInfoModalKey) return;
+    state.activeInfoModalKey = null;
+    infoModalEl.classList.add('hidden');
+
+    const previewModal = document.getElementById('coverPreviewModal');
+    const editorModal = document.getElementById('coverEditorModal');
+    const isPreviewOpen = previewModal && !previewModal.classList.contains('hidden');
+    const isMobileEditorOpen =
+      window.innerWidth < 1024 &&
+      editorModal &&
+      !editorModal.classList.contains('hidden');
+
+    if (!isPreviewOpen && !isMobileEditorOpen) {
+      document.body.classList.remove('overflow-hidden');
+    }
+  }
+
+  document.querySelectorAll('[data-info-modal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-info-modal');
+      if (key) openInfoModal(key);
+    });
+  });
+
+  if (infoModalCloseXBtn) infoModalCloseXBtn.addEventListener('click', closeInfoModal);
+  if (infoModalCloseBtn) infoModalCloseBtn.addEventListener('click', closeInfoModal);
+  if (infoModalBackdropEl) infoModalBackdropEl.addEventListener('click', closeInfoModal);
+
+  // =========================================================
   // 4. UTILITÁRIOS (TOAST, LEITURA DE IMAGENS, GEOMETRIA)
   // =========================================================
 
   /** Exibe notificação flutuante sem bloquear a tela */
   function showToast(message) {
+    if (!toastEl) return;
     toastEl.textContent = message;
     toastEl.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
     toastEl.classList.add('opacity-100', 'translate-y-0');
@@ -427,10 +937,6 @@
   // 5. RENDERIZAÇÃO DO CANVAS (1280x720 PIXEL A PIXEL + OFFSCREEN)
   // =========================================================
 
-  /**
-   * Calcula o retângulo de corte (object-fit: cover) aplicando Zoom (1.0x–2.2x)
-   * e deslocamento X/Y (-100% a +100%) sem nunca deixar bordas vazias.
-   */
   function computeCoverCropRect(imgW, imgH, dw, dh, adjustments) {
     const adj = adjustments || DEFAULT_ADJUSTMENTS;
     const srcRatio = imgW / imgH;
@@ -463,7 +969,6 @@
     return { sx, sy, sw, sh };
   }
 
-  /** Fallback leve de cor caso algum navegador legado não suporte ctx.filter */
   function applyFallbackColorPixels(data, adj) {
     const bFactor = adj.brightness / 100;
     const cFactor = adj.contrast / 100;
@@ -485,10 +990,6 @@
     }
   }
 
-  /**
-   * Aplica filtro leve de nitidez (kernel de convolução 3x3 ponderado pela intensidade 0..100)
-   * exclusivamente sobre o ImageData do canvas auxiliar do slot.
-   */
   function applySharpnessConvolution3x3(offCtx, w, h, sharpness, fallbackColorAdj) {
     if (w <= 1 || h <= 1) return;
     const needSharpness = sharpness > 0;
@@ -505,7 +1006,6 @@
       if (needSharpness) {
         const src = new Uint8ClampedArray(dst);
         const intensity = clampNumber(sharpness, 0, 100, 0) / 100;
-        // Kernel 3x3 isotrópico suave (soma exata = 1.0 para preservar luminosidade)
         const orth = intensity * 0.45;
         const diag = intensity * 0.12;
         const center = 1 + 4 * orth + 4 * diag;
@@ -555,7 +1055,6 @@
     }
   }
 
-  /** Renderiza uma imagem com todos os ajustes não-destrutivos em um canvas auxiliar de dimensões dw x dh */
   function renderAdjustedImageToCanvas(targetCanvas, img, adjustments, dw, dh) {
     const safeW = Math.max(1, Math.round(dw));
     const safeH = Math.max(1, Math.round(dh));
@@ -592,7 +1091,6 @@
 
     offCtx.drawImage(img, sx, sy, sw, sh, 0, 0, safeW, safeH);
 
-    // Restaura imediatamente o filter do contexto auxiliar
     if (supportsCtxFilter) {
       offCtx.filter = 'none';
     }
@@ -604,7 +1102,6 @@
     }
   }
 
-  /** Obtém (com cache inteligente por slot) o canvas offscreen renderizado nas dimensões exatas do slot */
   function getRenderedSlotOffscreenCanvas(slot, dw, dh) {
     const safeW = Math.max(1, Math.round(dw));
     const safeH = Math.max(1, Math.round(dh));
@@ -637,7 +1134,6 @@
     return offCanvas;
   }
 
-  /** Agenda atualização fluida via requestAnimationFrame ao arrastar sliders */
   function schedulePreviewRender() {
     if (rafRenderId !== null) return;
     rafRenderId = requestAnimationFrame(() => {
@@ -648,9 +1144,7 @@
 
   /**
    * Renderiza a thumbnail completa no canvas.
-   * O fundo interno do <canvas> permanece SEMPRE preto sólido (#000000),
-   * independentemente do tema Claro ou Escuro da interface.
-   * @param {boolean} isExport - Se true, omite guias de espaço vazio e destaques de seleção
+   * O fundo interno do <canvas> permanece SEMPRE preto sólido (#000000).
    */
   function renderCanvas(isExport = false) {
     try {
@@ -667,7 +1161,7 @@
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-      // 2. Desenha os 10 espaços da grade 5x2 usando o canvas auxiliar offscreen por slot
+      // 2. Desenha os 10 espaços da grade 5x2
       const emptySlotText = translate('preview.emptySlotCanvas');
 
       for (let i = 0; i < TOTAL_SLOTS; i++) {
@@ -685,46 +1179,42 @@
           }
           ctx.drawImage(slotOffscreen, r.x, r.y, r.w, r.h);
         } else {
-          // Espaço vazio
-          ctx.fillStyle = isExport ? '#14141a' : '#1e1e26';
+          // Espaço vazio em tons neutros grafite
+          ctx.fillStyle = isExport ? '#111114' : '#16161a';
           ctx.fillRect(r.x, r.y, r.w, r.h);
 
           if (!isExport) {
-            // Borda interna sutil
-            ctx.strokeStyle = '#323244';
+            ctx.strokeStyle = '#27272a';
             ctx.lineWidth = 2;
             ctx.strokeRect(r.x + 10, r.y + 10, r.w - 20, r.h - 20);
 
-            // Número grande sutil (#1 a #10)
-            ctx.fillStyle = '#52526b';
+            ctx.fillStyle = '#52525b';
             ctx.font = '700 44px Inter, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(`#${i + 1}`, r.x + r.w / 2, r.y + r.h / 2 - 14);
 
-            // Rótulo traduzido ("+ Capa" / "+ Cover")
-            ctx.fillStyle = '#8b8ba7';
+            ctx.fillStyle = '#a1a1aa';
             ctx.font = '600 20px Inter, sans-serif';
             ctx.fillText(emptySlotText, r.x + r.w / 2, r.y + r.h / 2 + 28);
           }
         }
 
-        // Destaque visual no preview se o modo "Trocar posição" tiver este slot selecionado
+        // Destaque visual neutro de alto contraste no preview se o modo "Trocar posição" tiver este slot selecionado
         if (!isExport && state.swapMode && state.swapSourceIndex === i) {
-          ctx.fillStyle = 'rgba(168, 85, 247, 0.28)';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
           ctx.fillRect(r.x, r.y, r.w, r.h);
-          ctx.strokeStyle = '#c084fc';
+          ctx.strokeStyle = '#FFFFFF';
           ctx.lineWidth = 8;
           ctx.strokeRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8);
         }
       }
 
-      // Garantia absoluta: ctx.filter = 'none' antes da faixa central e do título
       if (typeof ctx.filter === 'string') {
         ctx.filter = 'none';
       }
 
-      // 3. Faixa central horizontal de ponta a ponta
+      // 3. Faixa central horizontal de ponta a ponta (Faixa Branca #FFFFFF ou Faixa Preta #000000)
       const isWhiteBanner = state.bannerTheme === 'white';
       ctx.fillStyle = isWhiteBanner ? '#FFFFFF' : '#000000';
       ctx.fillRect(0, bannerY, CANVAS_W, bannerH);
@@ -735,7 +1225,6 @@
         const maxTextW = CANVAS_W - SAFE_MARGIN_X * 2;
         const scaleFactor = state.fontScale / 100;
 
-        // Bebas Neue tem proporção mais alta por px; compensamos levemente para manter harmonia
         const fontCompensation = state.fontFamily === 'Bebas Neue' ? 0.84 : 0.72;
         let fontSize = Math.round(bannerH * fontCompensation * scaleFactor);
         fontSize = Math.max(20, Math.min(fontSize, bannerH - 12));
@@ -743,13 +1232,11 @@
         ctx.font = getCanvasFontString(fontSize);
         let measured = ctx.measureText(rawTitle).width;
 
-        // Reduz proporcionalmente se o texto passar da largura segura
         if (measured > maxTextW && measured > 0) {
           fontSize = Math.max(18, Math.floor(fontSize * (maxTextW / measured)));
           ctx.font = getCanvasFontString(fontSize);
           measured = ctx.measureText(rawTitle).width;
 
-          // Garantia fina caso o arredondamento ainda passe alguns pixels
           while (measured > maxTextW && fontSize > 16) {
             fontSize -= 2;
             ctx.font = getCanvasFontString(fontSize);
@@ -761,7 +1248,6 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
-        // Centralização vertical óptica precisa para fontes condensadas
         const metrics = ctx.measureText(rawTitle);
         const ascent = metrics.actualBoundingBoxAscent || fontSize * 0.36;
         const descent = metrics.actualBoundingBoxDescent || fontSize * 0.36;
@@ -782,20 +1268,27 @@
 
   function updateCountersAndUI() {
     const filledCount = state.slots.filter(Boolean).length;
-    filledBadge.textContent = translate('header.coversCount', { count: filledCount });
+    const countLabel = translate('header.coversCount', { count: filledCount });
 
-    if (filledCount === TOTAL_SLOTS) {
-      filledBadge.className =
-        'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 border border-emerald-400 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300 transition-colors';
-    } else {
-      filledBadge.className =
-        'px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-zinc-300 text-zinc-700 shadow-sm dark:shadow-none dark:bg-[#14141b] dark:border-[#272733] dark:text-zinc-300 transition-colors';
+    if (filledBadge) {
+      filledBadge.textContent = countLabel;
+      if (filledCount === TOTAL_SLOTS) {
+        filledBadge.className =
+          'px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold bg-emerald-100 border border-emerald-400 text-emerald-800 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300 transition-colors';
+      } else {
+        filledBadge.className =
+          'px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-zinc-100 border border-zinc-300 text-zinc-700 dark:bg-[#111114] dark:border-[#27272a] dark:text-zinc-300 transition-colors';
+      }
+    }
+
+    if (libraryFloatingCount) {
+      libraryFloatingCount.textContent = countLabel;
     }
 
     // Estado visual e textos traduzidos do botão "Trocar posição"
     if (state.swapMode) {
       swapModeBtn.className =
-        'px-3.5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 border border-purple-500 dark:border-purple-400 text-xs sm:text-sm font-bold text-white transition-all flex items-center gap-2 shadow-lg shadow-purple-600/30 active:scale-[0.98]';
+        'py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-900 dark:bg-white dark:hover:bg-zinc-200 dark:text-[#09090b] dark:border-white text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98]';
       swapModeLabel.textContent =
         state.swapSourceIndex !== null
           ? translate('slots.swapWith', { n: state.swapSourceIndex + 1 })
@@ -807,7 +1300,7 @@
       canvasHint.textContent = translate('preview.hintSwap');
     } else {
       swapModeBtn.className =
-        'px-3.5 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#1b1b25] dark:hover:bg-[#252534] dark:border-[#2f2f3f] dark:text-zinc-200 text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 active:scale-[0.98]';
+        'py-2.5 px-3 rounded-xl bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 text-zinc-800 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:border-[#27272a] dark:text-zinc-200 text-xs font-semibold transition-all flex items-center justify-center gap-1.5 active:scale-[0.98]';
       swapModeLabel.textContent = translate('slots.swapBtn');
       slotModeDesc.textContent = translate('slots.descNormal');
       canvasHint.textContent = translate('preview.hintNormal');
@@ -830,6 +1323,7 @@
   }
 
   function renderSlotsGrid() {
+    if (!slotsGrid) return;
     slotsGrid.innerHTML = '';
 
     for (let i = 0; i < TOTAL_SLOTS; i++) {
@@ -840,20 +1334,19 @@
       const card = document.createElement('div');
       card.dataset.slotIndex = String(i);
       card.className =
-        'relative aspect-square rounded-xl overflow-hidden bg-zinc-100 dark:bg-[#0b0b0f] border-2 transition-all cursor-pointer select-none group ' +
+        'relative aspect-square rounded-xl overflow-hidden bg-zinc-100 dark:bg-[#0b0b0d] border-2 transition-all cursor-pointer select-none group ' +
         (isSwapSource
-          ? 'border-purple-500 dark:border-purple-400 ring-2 ring-purple-500/50 scale-[0.97]'
+          ? 'border-zinc-950 dark:border-white ring-2 ring-zinc-900/30 dark:ring-white/40 scale-[0.97]'
           : isEditingThis
-            ? 'border-purple-600 dark:border-purple-400 ring-2 ring-purple-500/40'
+            ? 'border-zinc-900 dark:border-white ring-2 ring-zinc-900/25 dark:ring-white/30'
             : slot
-              ? 'border-zinc-300 hover:border-purple-500 dark:border-[#2d2d3d] dark:hover:border-purple-400'
-              : 'border-dashed border-zinc-300 hover:border-purple-500 dark:border-[#2b2b3b] dark:hover:border-purple-400/70');
+              ? 'border-zinc-300 hover:border-zinc-600 dark:border-[#27272a] dark:hover:border-zinc-400'
+              : 'border-dashed border-zinc-300 hover:border-zinc-500 dark:border-[#27272a] dark:hover:border-zinc-500');
 
       if (slot && !state.swapMode) {
         card.title = translate('slots.editCoverTitle', { n: i + 1 });
       }
 
-      // Clique no slot (vazio: seletor de arquivo | ocupado: abre editor | modo troca: swap)
       card.addEventListener('click', () => handleSlotAction(i));
 
       if (slot) {
@@ -863,19 +1356,17 @@
         thumb.className = 'w-full h-full object-cover block';
         card.appendChild(thumb);
 
-        // Indicador sutil quando a capa possui ajustes de cor/enquadramento ativos
         const editedBadge = document.createElement('span');
         editedBadge.dataset.role = 'edited-badge';
         const isEdited = !isDefaultAdjustments(slot.adjustments);
         editedBadge.title = translate('slots.editedBadgeTitle');
         editedBadge.className =
           (isEdited ? '' : 'hidden ') +
-          'pointer-events-none absolute top-1 left-1 w-5 h-5 rounded-md bg-purple-600/95 text-white flex items-center justify-center shadow border border-white/20';
+          'pointer-events-none absolute top-1 left-1 w-5 h-5 rounded-md bg-zinc-900 text-white dark:bg-white dark:text-[#09090b] flex items-center justify-center shadow border border-white/20 dark:border-black/20';
         editedBadge.innerHTML =
           '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>';
         card.appendChild(editedBadge);
 
-        // Botão discreto para remover só esta capa (fora do modo troca)
         if (!state.swapMode) {
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
@@ -894,7 +1385,7 @@
       } else {
         const emptyBox = document.createElement('div');
         emptyBox.className =
-          'w-full h-full flex flex-col items-center justify-center text-zinc-500 group-hover:text-purple-700 dark:text-zinc-500 dark:group-hover:text-zinc-300 transition-colors p-1';
+          'w-full h-full flex flex-col items-center justify-center text-zinc-500 group-hover:text-zinc-900 dark:text-zinc-500 dark:group-hover:text-zinc-200 transition-colors p-1';
 
         const plusSpan = document.createElement('span');
         plusSpan.className = 'text-sm sm:text-base font-bold';
@@ -909,13 +1400,12 @@
         card.appendChild(emptyBox);
       }
 
-      // Badge com o número da posição (#1 a #10)
       const numBadge = document.createElement('span');
       numBadge.className =
-        'absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold leading-none ' +
+        'absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold leading-none ' +
         (isSwapSource || isEditingThis
-          ? 'bg-purple-600 dark:bg-purple-500 text-white'
-          : 'bg-zinc-900/80 dark:bg-black/80 text-white dark:text-zinc-200 border border-white/10');
+          ? 'bg-zinc-950 text-white dark:bg-white dark:text-[#09090b] shadow'
+          : 'bg-black/80 text-white border border-white/15');
       numBadge.textContent = isSwapSource ? `#${i + 1} ✓` : `#${i + 1}`;
       card.appendChild(numBadge);
 
@@ -923,7 +1413,6 @@
     }
   }
 
-  /** Abre o seletor de arquivo para substituir ou preencher um slot específico */
   function triggerReplaceSlotImage(index) {
     if (typeof index !== 'number' || index < 0 || index >= TOTAL_SLOTS) return;
     state.pendingSingleSlot = index;
@@ -931,7 +1420,6 @@
     singleInput.click();
   }
 
-  /** Esvazia um slot específico e reseta seus ajustes */
   function clearSlot(index, options = {}) {
     const silent = Boolean(options.silent);
     if (typeof index !== 'number' || index < 0 || index >= TOTAL_SLOTS) {
@@ -953,18 +1441,15 @@
     return { ok: true, slotIndex: index };
   }
 
-  /** Gerencia clique em um slot (tanto no preview quanto na grade inferior) */
   function handleSlotAction(index) {
     if (state.swapMode) {
       if (state.swapSourceIndex === null) {
         state.swapSourceIndex = index;
         updateCountersAndUI();
       } else if (state.swapSourceIndex === index) {
-        // Clicou no mesmo: cancela seleção de origem
         state.swapSourceIndex = null;
         updateCountersAndUI();
       } else {
-        // Inverte os dois espaços (os objetos de ajustes acompanham cada capa automaticamente)
         const a = state.swapSourceIndex;
         const b = index;
         const temp = state.slots[a];
@@ -977,13 +1462,11 @@
       return;
     }
 
-    // Slot ocupado (com modo troca desligado): abre o Editor de Capa não-destrutivo
     if (state.slots[index] && typeof slotEditHandler === 'function') {
       slotEditHandler(index);
       return;
     }
 
-    // Slot vazio: abre seletor de imagem normalmente
     triggerReplaceSlotImage(index);
   }
 
@@ -998,7 +1481,6 @@
       return;
     }
 
-    // Limita a no máximo 10 arquivos por vez
     const selected = files.slice(0, TOTAL_SLOTS);
     const loaded = [];
 
@@ -1016,8 +1498,6 @@
       return;
     }
 
-    // Se selecionou 10 imagens, preenche tudo do #1 ao #10;
-    // caso contrário, preenche espaços vazios primeiro e depois substitui do #1 em diante.
     if (loaded.length === TOTAL_SLOTS) {
       for (let i = 0; i < TOTAL_SLOTS; i++) {
         revokeSlotUrl(state.slots[i]);
@@ -1025,13 +1505,11 @@
       }
     } else {
       let cursor = 0;
-      // 1ª passada: ocupa espaços vazios
       for (let i = 0; i < TOTAL_SLOTS && cursor < loaded.length; i++) {
         if (!state.slots[i]) {
           state.slots[i] = loaded[cursor++];
         }
       }
-      // 2ª passada (se ainda restarem fotos): substitui a partir do #1
       for (let i = 0; i < TOTAL_SLOTS && cursor < loaded.length; i++) {
         revokeSlotUrl(state.slots[i]);
         state.slots[i] = loaded[cursor++];
@@ -1075,7 +1553,6 @@
     }
   });
 
-  // Clique direto no preview do Canvas para carregar ou trocar slot
   canvas.addEventListener('click', (e) => {
     const rect = canvas.getBoundingClientRect();
     const scaleX = CANVAS_W / rect.width;
@@ -1093,7 +1570,6 @@
     }
   });
 
-  // Suporte completo a Drag & Drop no Preview (PC)
   ['dragenter', 'dragover'].forEach((ev) => {
     dropZone.addEventListener(ev, (e) => {
       e.preventDefault();
@@ -1118,10 +1594,9 @@
   });
 
   // =========================================================
-  // 8. AÇÕES DOS CONTROLES (TÍTULO, PRESETS, TROCA, AJUSTES)
+  // 8. AÇÕES DOS CONTROLES (TÍTULO, FAIXA BRANCA/PRETA, AJUSTES)
   // =========================================================
 
-  // Embaralhar ordem (Fisher-Yates)
   shuffleBtn.addEventListener('click', () => {
     const filled = state.slots.filter(Boolean).length;
     if (filled < 2) {
@@ -1137,7 +1612,6 @@
     showToast(translate('toast.shuffled'));
   });
 
-  // Limpar todas
   clearAllBtn.addEventListener('click', () => {
     const hasAny = state.slots.some(Boolean);
     if (!hasAny) {
@@ -1151,7 +1625,6 @@
     showToast(translate('toast.allCleared'));
   });
 
-  // Botão rápido "Editar capas" na Seção 3 (abre na primeira capa ocupada)
   if (openEditorBtn) {
     openEditorBtn.addEventListener('click', () => {
       const firstOccupied = state.slots.findIndex(Boolean);
@@ -1174,20 +1647,17 @@
     });
   }
 
-  // Alternar modo "Trocar posição"
   swapModeBtn.addEventListener('click', () => {
     state.swapMode = !state.swapMode;
     state.swapSourceIndex = null;
     updateCountersAndUI();
   });
 
-  // Campo de título em tempo real
   titleInput.addEventListener('input', (e) => {
     state.title = e.target.value;
     renderCanvas(false);
   });
 
-  // Presets rápidos de título
   presetBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const preset = btn.getAttribute('data-preset') || '';
@@ -1198,13 +1668,12 @@
     });
   });
 
-  // Expandir / Recolher painel de Ajustes Finos
   toggleFineBtn.addEventListener('click', () => {
     const isHidden = finePanel.classList.toggle('hidden');
     fineChevron.classList.toggle('rotate-180', !isHidden);
+    toggleFineBtn.setAttribute('aria-expanded', String(!isHidden));
   });
 
-  // Seletor de Fonte (força carregamento da fonte escolhida antes de redesenhar)
   fontSelect.addEventListener('change', async (e) => {
     state.fontFamily = e.target.value;
     try {
@@ -1217,28 +1686,35 @@
     renderCanvas(false);
   });
 
-  // Tema da Faixa Central (suporte visual limpo tanto em UI clara quanto escura)
+  // Seletor Rápido A/B: Faixa Branca (#FFFFFF / #000000) vs Faixa Preta (#000000 / #FFFFFF)
   function applyBannerTheme(theme) {
-    state.bannerTheme = theme;
-    const inactiveBtnClass =
-      'py-2.5 px-3 rounded-xl text-xs font-bold border transition-all bg-zinc-100 text-zinc-700 border-zinc-300 hover:border-zinc-400 dark:bg-[#0b0b0f] dark:text-zinc-300 dark:border-[#2d2d3d] dark:hover:border-zinc-500';
+    state.bannerTheme = theme === 'black' ? 'black' : 'white';
+    const isWhite = state.bannerTheme === 'white';
 
-    if (theme === 'white') {
-      themeWhiteBtn.className =
-        'py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition-all bg-white text-zinc-950 border-purple-600 shadow-sm dark:border-white';
-      themeBlackBtn.className = inactiveBtnClass;
-    } else {
-      themeWhiteBtn.className = inactiveBtnClass;
-      themeBlackBtn.className =
-        'py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition-all bg-purple-600 text-white border-purple-600 dark:border-purple-400 shadow-sm';
+    const inactiveClass =
+      'py-2.5 px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-2 bg-zinc-100 text-zinc-700 border-zinc-300 hover:border-zinc-400 dark:bg-[#16161a] dark:text-zinc-300 dark:border-[#27272a] dark:hover:border-[#3f3f46]';
+
+    if (themeWhiteBtn && themeBlackBtn) {
+      themeWhiteBtn.setAttribute('aria-pressed', String(isWhite));
+      themeBlackBtn.setAttribute('aria-pressed', String(!isWhite));
+
+      if (isWhite) {
+        themeWhiteBtn.className =
+          'py-2.5 px-3 rounded-xl text-xs font-extrabold border-2 transition-all flex items-center justify-center gap-2 bg-white text-zinc-950 border-zinc-900 dark:border-white shadow-sm';
+        themeBlackBtn.className = inactiveClass;
+      } else {
+        themeWhiteBtn.className = inactiveClass;
+        themeBlackBtn.className =
+          'py-2.5 px-3 rounded-xl text-xs font-extrabold border-2 transition-all flex items-center justify-center gap-2 bg-zinc-950 text-white border-zinc-950 dark:bg-[#09090b] dark:text-white dark:border-white shadow-sm';
+      }
     }
+
     renderCanvas(false);
   }
 
   themeWhiteBtn.addEventListener('click', () => applyBannerTheme('white'));
   themeBlackBtn.addEventListener('click', () => applyBannerTheme('black'));
 
-  // Sliders de ajustes finos
   fontScaleRange.addEventListener('input', (e) => {
     state.fontScale = Number(e.target.value);
     fontScaleVal.textContent = `${state.fontScale}%`;
@@ -1257,7 +1733,6 @@
     renderCanvas(false);
   });
 
-  // Toggle do selo de tempo do YouTube (12:00)
   ytBadgeToggle.addEventListener('click', () => {
     state.showYtBadge = !state.showYtBadge;
     ytBadgeToggle.setAttribute('aria-checked', String(state.showYtBadge));
@@ -1277,10 +1752,9 @@
   });
 
   // =========================================================
-  // 9. EXPORTAÇÃO / DOWNLOAD DIRETO (1280x720)
+  // 9. EXPORTAÇÃO / DOWNLOAD DIRETO (1280x720) + ATALHOS PC
   // =========================================================
 
-  /** Gera um nome de arquivo limpo com base no título da faixa */
   function buildFilename(ext) {
     const slug = (state.title || '')
       .normalize('NFD')
@@ -1293,7 +1767,6 @@
     return slug ? `zero-${slug}-1280x720.${ext}` : `zero-thumb-1280x720.${ext}`;
   }
 
-  /** Exporta o Canvas limpo (sem guias visuais nem selo 12:00) */
   function exportThumbnail(format) {
     try {
       if (rafRenderId !== null) {
@@ -1305,15 +1778,12 @@
       const quality = format === 'jpg' ? 0.92 : undefined;
       const filename = buildFilename(format);
 
-      // Renderiza versão limpa para exportação
       renderCanvas(true);
 
       const finishExport = (blob) => {
-        // Restaura imediatamente o preview normal com guias
         renderCanvas(false);
 
         if (!blob) {
-          // Fallback com dataURL caso toBlob falhe
           const dataUrl = canvas.toDataURL(mime, quality);
           const link = document.createElement('a');
           link.href = dataUrl;
@@ -1365,6 +1835,50 @@
   downloadPngBtn.addEventListener('click', () => exportThumbnail('png'));
   downloadJpgBtn.addEventListener('click', () => exportThumbnail('jpg'));
 
+  // Atalhos globais de teclado no PC: Ctrl+S / Cmd+S (Baixar PNG) e Escape (Fechar modais / Editor / Modo Troca)
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S')) {
+      e.preventDefault();
+      exportThumbnail('png');
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      // 1. Modal informativo do rodapé PC
+      if (state.activeInfoModalKey) {
+        e.preventDefault();
+        closeInfoModal();
+        return;
+      }
+
+      // 2. Se o modal de visualização individual da Biblioteca estiver aberto, library.js trata
+      const previewModal = document.getElementById('coverPreviewModal');
+      if (previewModal && !previewModal.classList.contains('hidden')) {
+        return;
+      }
+
+      // 3. Se o Editor de Capa estiver aberto, fecha e volta aos controles do Estúdio
+      const editorModal = document.getElementById('coverEditorModal');
+      if (
+        editorModal &&
+        !editorModal.classList.contains('hidden') &&
+        typeof editorCloseHandler === 'function'
+      ) {
+        e.preventDefault();
+        editorCloseHandler();
+        return;
+      }
+
+      // 4. Se o Modo Trocar Posição estiver ativo, desativa
+      if (state.swapMode) {
+        e.preventDefault();
+        state.swapMode = false;
+        state.swapSourceIndex = null;
+        updateCountersAndUI();
+      }
+    }
+  });
+
   // =========================================================
   // 10. PONTE CONTROLADA PARA A BIBLIOTECA DE CAPAS (library.js)
   // =========================================================
@@ -1406,7 +1920,6 @@
       return { ok: false, reason: 'load_error', slotIndex: -1 };
     }
 
-    // Revalida após o carregamento assíncrono para evitar condição de corrida
     const afterLoadExisting = findSlotByLibraryId(item.id);
     if (afterLoadExisting !== -1) {
       return { ok: false, reason: 'already_selected', slotIndex: afterLoadExisting };
@@ -1593,10 +2106,6 @@
     return { ...slot.adjustments };
   }
 
-  /**
-   * Copia apenas Brilho, Contraste, Saturação e Nitidez para todos os slots ocupados,
-   * preservando o Zoom e a Posição X/Y individuais de cada capa.
-   */
   function applyColorAdjustmentsToAll(sourceIndexOrColors) {
     let colorValues;
     if (typeof sourceIndexOrColors === 'number') {
@@ -1636,10 +2145,6 @@
     };
   }
 
-  /**
-   * Renderiza a prévia em tempo real de um slot específico em um <canvas> externo (ex.: mini-preview do editor)
-   * usando exatamente a mesma proporção e o mesmo pipeline offscreen do canvas principal.
-   */
   function renderSlotPreview(index, targetCanvas) {
     if (
       !targetCanvas ||
@@ -1671,11 +2176,6 @@
     return true;
   }
 
-  /**
-   * Renderiza a capa individual de um slot ocupado em alta definição (1:1 até 1080px)
-   * aplicando todos os ajustes não-destrutivos (brilho, contraste, saturação, nitidez, zoom e posição X/Y)
-   * em um <canvas> offscreen dedicado sem alterar o cache da grade 1280x720.
-   */
   function renderSlotHighResCanvas(index, maxSide = 1080) {
     if (typeof index !== 'number' || index < 0 || index >= TOTAL_SLOTS) {
       return null;
@@ -1706,6 +2206,10 @@
 
   function setSlotEditHandler(fn) {
     slotEditHandler = typeof fn === 'function' ? fn : null;
+  }
+
+  function setEditorCloseHandler(fn) {
+    editorCloseHandler = typeof fn === 'function' ? fn : null;
   }
 
   function setActiveEditorSlot(indexOrNull) {
@@ -1743,25 +2247,36 @@
     renderSlotPreview,
     renderSlotHighResCanvas,
     setSlotEditHandler,
+    setEditorCloseHandler,
     setActiveEditorSlot,
+    navigateTo,
+    getActiveView: () => state.activeView,
+    exportThumbnail,
   };
 
   // =========================================================
-  // 11. INICIALIZAÇÃO (I18N, TEMA, CONTADORES E FONTES)
+  // 11. INICIALIZAÇÃO (I18N, TEMA, SIDEBAR, ASSETS E FONTES)
   // =========================================================
   if (window.zeroI18n) {
     window.zeroI18n.init();
     window.zeroI18n.onChange(() => {
       updateThemeToggleA11y();
+      updateSidebarToggleA11y();
+      syncNavigationUI();
       updateCountersAndUI();
+      if (state.activeInfoModalKey) {
+        renderInfoModalContent(state.activeInfoModalKey);
+      }
     });
   }
 
   applyUiTheme(detectSavedTheme(), false);
+  applySidebarCollapsed(detectSavedSidebarCollapsed(), false);
+  syncNavigationUI();
+  initUiAssetsAndSocial();
   applyBannerTheme(state.bannerTheme);
   updateCountersAndUI();
 
-  // Garante que o Canvas redesenhe assim que Anton / Oswald / Bebas Neue carregarem
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
       renderCanvas(false);

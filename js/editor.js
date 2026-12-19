@@ -1,6 +1,8 @@
 (() => {
   // =========================================================
-  // EDITOR DE IMAGEM NÃO-DESTRUTIVO POR CAPA (FASE 3 — zERO Thumb Maker)
+  // EDITOR DE IMAGEM NÃO-DESTRUTIVO POR CAPA (FASE 3 & 5A — zERO Thumb Maker)
+  // Desktop (lg:): Integrado diretamente na Coluna Direita do Estúdio
+  // Mobile (<1024px): Painel modal inferior confortável para toque
   // =========================================================
   const PHONK_BOOST_PRESET = Object.freeze({
     brightness: 104,
@@ -21,6 +23,10 @@
   // Referências do DOM
   const modalEl = document.getElementById('coverEditorModal');
   const backdropEl = document.getElementById('editorBackdrop');
+  const studioControlsPaneEl = document.getElementById('studioControlsPane');
+  const studioRightColEl = document.getElementById('studioRightCol');
+
+  const backBtn = document.getElementById('editorBackBtn');
   const closeBtn = document.getElementById('editorCloseBtn');
   const doneBtn = document.getElementById('editorDoneBtn');
 
@@ -58,12 +64,44 @@
     return;
   }
 
+  const desktopMediaQuery =
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 1024px)')
+      : null;
+
   const editorState = {
     isOpen: false,
     slotIndex: null,
     miniRafId: null,
     isExportingCover: false,
   };
+
+  function isDesktopViewport() {
+    return desktopMediaQuery ? desktopMediaQuery.matches : window.innerWidth >= 1024;
+  }
+
+  function syncModalAriaAndScrollLock() {
+    if (!editorState.isOpen) return;
+
+    if (isDesktopViewport()) {
+      modalEl.removeAttribute('aria-modal');
+      const previewModal = document.getElementById('coverPreviewModal');
+      const infoModal = document.getElementById('infoModal');
+      const anyBlockingModal =
+        (previewModal && !previewModal.classList.contains('hidden')) ||
+        (infoModal && !infoModal.classList.contains('hidden'));
+      if (!anyBlockingModal) {
+        document.body.classList.remove('overflow-hidden');
+      }
+    } else {
+      modalEl.setAttribute('aria-modal', 'true');
+      document.body.classList.add('overflow-hidden', 'lg:overflow-auto');
+    }
+  }
+
+  if (desktopMediaQuery && typeof desktopMediaQuery.addEventListener === 'function') {
+    desktopMediaQuery.addEventListener('change', syncModalAriaAndScrollLock);
+  }
 
   // =========================================================
   // 1. FORMATAÇÃO DE VALORES E SINCRONIZAÇÃO DE CONTROLES
@@ -88,8 +126,8 @@
       isOrig ? 'editor.statusOriginal' : 'editor.statusEdited'
     );
     statusBadgeEl.className = isOrig
-      ? 'px-2 py-0.5 rounded-full text-[10px] font-bold leading-none bg-zinc-200 text-zinc-700 dark:bg-[#232332] dark:text-zinc-300 shrink-0'
-      : 'px-2 py-0.5 rounded-full text-[10px] font-bold leading-none bg-purple-100 text-purple-800 border border-purple-300 dark:bg-purple-500/20 dark:text-purple-200 dark:border-purple-400/40 shrink-0';
+      ? 'px-2 py-0.5 rounded-full text-[10px] font-bold leading-none bg-zinc-200 text-zinc-700 dark:bg-[#27272a] dark:text-zinc-300 shrink-0'
+      : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold leading-none bg-zinc-900 text-white dark:bg-white dark:text-[#09090b] shrink-0';
   }
 
   function syncSlidersUI(adj) {
@@ -165,8 +203,8 @@
         : translate('editor.quickSlotAria', { n: slotNumber });
 
       btn.className = isCurrent
-        ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-purple-600 text-white border border-purple-600 dark:bg-purple-500 dark:border-purple-400 shadow-sm transition-all shrink-0 flex items-center gap-1'
-        : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-purple-50 text-zinc-800 border border-zinc-300 hover:border-purple-400 dark:bg-[#191924] dark:hover:bg-[#232334] dark:text-zinc-200 dark:border-[#2d2d3d] dark:hover:border-purple-400/70 transition-all shrink-0 flex items-center gap-1';
+        ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-zinc-900 text-white border border-zinc-900 dark:bg-white dark:text-[#09090b] dark:border-white shadow-sm transition-all shrink-0 flex items-center gap-1'
+        : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 hover:border-zinc-500 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:text-zinc-200 dark:border-[#27272a] dark:hover:border-[#3f3f46] transition-all shrink-0 flex items-center gap-1';
 
       const textSpan = document.createElement('span');
       textSpan.textContent = `#${slotNumber}`;
@@ -175,8 +213,8 @@
       if (slot.isEdited) {
         const dot = document.createElement('span');
         dot.className = isCurrent
-          ? 'w-1.5 h-1.5 rounded-full bg-white'
-          : 'w-1.5 h-1.5 rounded-full bg-purple-600 dark:bg-purple-400';
+          ? 'w-1.5 h-1.5 rounded-full bg-emerald-400 dark:bg-emerald-600'
+          : 'w-1.5 h-1.5 rounded-full bg-emerald-500';
         btn.appendChild(dot);
       }
 
@@ -216,6 +254,14 @@
       return;
     }
 
+    if (
+      typeof app.getActiveView === 'function' &&
+      typeof app.navigateTo === 'function' &&
+      app.getActiveView() !== 'studio'
+    ) {
+      app.navigateTo('studio');
+    }
+
     editorState.slotIndex = index;
     editorState.isOpen = true;
 
@@ -224,8 +270,17 @@
     syncSlidersUI(slotData.adjustments);
     renderQuickSlotsBar();
 
+    // No Desktop (lg:), oculta os cartões de controle para exibir o Editor integrado na Coluna Direita
+    if (studioControlsPaneEl) {
+      studioControlsPaneEl.classList.add('lg:hidden');
+    }
+
     modalEl.classList.remove('hidden');
-    document.body.classList.add('overflow-hidden', 'lg:overflow-auto');
+    syncModalAriaAndScrollLock();
+
+    if (studioRightColEl && isDesktopViewport()) {
+      studioRightColEl.scrollTop = 0;
+    }
 
     renderMiniPreviewImmediate();
   }
@@ -241,20 +296,32 @@
     }
 
     modalEl.classList.add('hidden');
+    if (studioControlsPaneEl) {
+      studioControlsPaneEl.classList.remove('lg:hidden');
+    }
+
     const previewModal = document.getElementById('coverPreviewModal');
-    const isPreviewOpen = previewModal && !previewModal.classList.contains('hidden');
-    if (!isPreviewOpen) {
+    const infoModal = document.getElementById('infoModal');
+    const anyBlockingModal =
+      (previewModal && !previewModal.classList.contains('hidden')) ||
+      (infoModal && !infoModal.classList.contains('hidden'));
+
+    if (!anyBlockingModal) {
       document.body.classList.remove('overflow-hidden', 'lg:overflow-auto');
     } else {
       document.body.classList.remove('lg:overflow-auto');
     }
+
     app.setActiveEditorSlot(null);
   }
 
-  // Registra o editor como ação padrão ao clicar em qualquer slot ocupado
   app.setSlotEditHandler((index) => {
     openEditorForSlot(index);
   });
+
+  if (typeof app.setEditorCloseHandler === 'function') {
+    app.setEditorCloseHandler(closeEditor);
+  }
 
   // =========================================================
   // 4. EVENTOS DOS 7 SLIDERS (TEMPO REAL + COMMIT NO CHANGE)
@@ -337,7 +404,6 @@
       }
     });
 
-    // Duplo clique no slider reseta apenas aquele parâmetro ao valor padrão
     el.addEventListener('dblclick', () => {
       if (!editorState.isOpen || editorState.slotIndex === null) return;
       const updated = app.updateSlotAdjustments(
@@ -539,20 +605,11 @@
     });
   }
 
-  // Fechamento por botão, backdrop e tecla Escape
+  // Botões de voltar/fechar/concluir e backdrop mobile
+  if (backBtn) backBtn.addEventListener('click', closeEditor);
   if (closeBtn) closeBtn.addEventListener('click', closeEditor);
   if (doneBtn) doneBtn.addEventListener('click', closeEditor);
   if (backdropEl) backdropEl.addEventListener('click', closeEditor);
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && editorState.isOpen) {
-      const previewModal = document.getElementById('coverPreviewModal');
-      if (previewModal && !previewModal.classList.contains('hidden')) {
-        return;
-      }
-      closeEditor();
-    }
-  });
 
   // =========================================================
   // 6. REAÇÃO A MUDANÇAS DA GRADE E TROCA INSTANTÂNEA DE IDIOMA

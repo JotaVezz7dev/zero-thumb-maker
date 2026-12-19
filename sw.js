@@ -1,4 +1,4 @@
-const APP_CACHE_NAME = 'zero-thumb-pwa-v4';
+const APP_CACHE_NAME = 'zero-thumb-pwa-v5';
 const COVERS_CACHE_NAME = 'zero-thumb-covers-v1';
 const VALID_CACHES = [APP_CACHE_NAME, COVERS_CACHE_NAME];
 
@@ -6,6 +6,7 @@ const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './js/config.js',
   './js/i18n.js',
   './js/app.js',
   './js/editor.js',
@@ -68,7 +69,16 @@ function isCoverImageRequest(request, url) {
 }
 
 /**
- * Identifica HTML, JS (incluindo ./js/editor.js e ./js/library.js), CSS, Manifest e JSON (incluindo ./capas/capas.json)
+ * Identifica assets opcionais de UI em "./assets/ui/" (logos e ícones manuais)
+ */
+function isOptionalUiAssetRequest(url) {
+  if (url.origin !== self.location.origin) return false;
+  const uiPrefix = new URL('./assets/ui/', self.registration.scope).pathname.toLowerCase();
+  return url.pathname.toLowerCase().startsWith(uiPrefix);
+}
+
+/**
+ * Identifica HTML, JS (incluindo ./js/config.js, ./js/editor.js e ./js/library.js), CSS, Manifest e JSON
  */
 function isNetworkFirstTarget(request, url) {
   if (request.mode === 'navigate') return true;
@@ -151,7 +161,7 @@ async function staleWhileRevalidateCovers(request, event) {
   throw new Error('Offline cover image unavailable');
 }
 
-async function cacheFallback(request) {
+async function cacheFallback(request, url) {
   const cache = await caches.open(APP_CACHE_NAME);
   try {
     const response = await fetch(request);
@@ -162,6 +172,11 @@ async function cacheFallback(request) {
   } catch (_) {
     const cached = await cache.match(request);
     if (cached) return cached;
+
+    if (isOptionalUiAssetRequest(url)) {
+      return new Response('', { status: 404, statusText: 'Not Found' });
+    }
+
     throw new Error('Offline asset unavailable');
   }
 }
@@ -183,5 +198,5 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(cacheFallback(request));
+  event.respondWith(cacheFallback(request, url));
 });

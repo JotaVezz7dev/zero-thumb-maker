@@ -1,6 +1,6 @@
 (() => {
   // =========================================================
-  // BIBLIOTECA DE CAPAS DE PHONK (FASE 2 — zERO Thumb Maker)
+  // BIBLIOTECA DE CAPAS DE PHONK (FASES 2, 4 & 5A — zERO Thumb Maker)
   // =========================================================
   const CATALOG_URL = './capas/capas.json';
   const ALL_CATEGORY = '__ALL__';
@@ -14,19 +14,14 @@
     return;
   }
 
-  // Referências do DOM
-  const loadCoversSection = document.getElementById('loadCoversSection');
-  const bannerTitleSection = document.getElementById('bannerTitleSection');
-
-  const tabDeviceBtn = document.getElementById('tabDeviceBtn');
-  const tabLibraryBtn = document.getElementById('tabLibraryBtn');
-  const tabPanelDevice = document.getElementById('tabPanelDevice');
-  const tabPanelLibrary = document.getElementById('tabPanelLibrary');
+  // Referências do DOM (Tela Dedicada da Biblioteca + Badges)
   const libraryCountBadge = document.getElementById('libraryCountBadge');
+  const sidebarLibraryCountBadge = document.getElementById('sidebarLibraryCountBadge');
 
   const searchInput = document.getElementById('librarySearchInput');
   const searchClearBtn = document.getElementById('librarySearchClearBtn');
   const fillEmptyBtn = document.getElementById('libraryFillEmptyBtn');
+  const floatingFillBtn = document.getElementById('libraryFloatingFillBtn');
   const categoriesContainer = document.getElementById('libraryCategories');
 
   const loadingStateEl = document.getElementById('libraryLoadingState');
@@ -37,7 +32,7 @@
   const resetFiltersBtn = document.getElementById('libraryResetFiltersBtn');
   const gridEl = document.getElementById('libraryGrid');
 
-  // Referências do Modal de Visualização e Download (Fase 4)
+  // Referências do Modal de Visualização e Download Individual (Fase 4)
   const coverModalEl = document.getElementById('coverPreviewModal');
   const coverModalBackdropEl = document.getElementById('coverModalBackdrop');
   const coverModalCloseBtn = document.getElementById('coverModalCloseBtn');
@@ -51,12 +46,11 @@
   const coverModalToggleGridIconEl = document.getElementById('coverModalToggleGridIcon');
   const coverModalToggleGridLabelEl = document.getElementById('coverModalToggleGridLabel');
 
-  if (!tabDeviceBtn || !tabLibraryBtn || !tabPanelDevice || !tabPanelLibrary) {
+  if (!gridEl || !loadingStateEl) {
     return;
   }
 
   const libState = {
-    activeTab: 'device', // 'device' | 'library'
     status: 'loading',   // 'loading' | 'ready' | 'error'
     items: [],           // [{ id, name, category, file, normalizedName }]
     categories: [],      // ['Natal', 'Viral', ...]
@@ -79,7 +73,6 @@
   // 1. UTILITÁRIOS (NORMALIZAÇÃO E CAMINHOS RELATIVOS SEGUROS)
   // =========================================================
 
-  /** Remove acentos e normaliza para busca instantânea case-insensitive */
   function normalizeSearch(value) {
     return String(value || '')
       .normalize('NFD')
@@ -88,7 +81,6 @@
       .trim();
   }
 
-  /** Garante que qualquer caminho vindo do JSON use barra "/" e comece com "./" */
   function sanitizeRelativePath(rawFile) {
     const clean = String(rawFile || '').trim().replace(/\\/g, '/');
     if (!clean) return '';
@@ -97,7 +89,6 @@
     return `./${clean}`;
   }
 
-  /** Retorna o rótulo exibido para uma categoria (traduzindo "Todas" e "Geral") */
   function getCategoryDisplayLabel(categoryKey) {
     if (categoryKey === ALL_CATEGORY) {
       return translate('library.categoryAll');
@@ -108,7 +99,6 @@
     return categoryKey;
   }
 
-  /** Monta um mapa libraryId -> slotIndex (0..9) a partir do estado atual da grade */
   function buildSlotIndexByLibraryId(snapshot) {
     const slots = snapshot || app.getSlotsSnapshot();
     const map = new Map();
@@ -120,7 +110,6 @@
     return map;
   }
 
-  /** Gera slug limpo para download da capa (ex.: "LUNA BALA" -> "luna-bala") */
   function buildCoverSlug(rawName, fallbackId = 'phonk-cover') {
     const cleanName = String(rawName || '')
       .replace(/\.[a-z0-9]{2,5}$/i, '')
@@ -143,50 +132,19 @@
   }
 
   // =========================================================
-  // 2. CONTROLE DE ABAS (UPLOAD DO DISPOSITIVO | BIBLIOTECA)
+  // 2. CARREGAMENTO DO CATÁLOGO (./capas/capas.json)
   // =========================================================
 
-  function setActiveTab(tab) {
-    libState.activeTab = tab === 'library' ? 'library' : 'device';
-    const isLibrary = libState.activeTab === 'library';
-
-    const activeTabClass =
-      'py-2 px-2.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-white text-zinc-900 shadow-sm dark:bg-[#1e1e2a] dark:text-white';
-    const inactiveTabClass =
-      'py-2 px-2.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100';
-
-    tabDeviceBtn.className = !isLibrary ? activeTabClass : inactiveTabClass;
-    tabLibraryBtn.className = isLibrary ? activeTabClass : inactiveTabClass;
-    tabDeviceBtn.setAttribute('aria-selected', String(!isLibrary));
-    tabLibraryBtn.setAttribute('aria-selected', String(isLibrary));
-
-    tabPanelDevice.classList.toggle('hidden', isLibrary);
-    tabPanelLibrary.classList.toggle('hidden', !isLibrary);
-
-    // No desktop, expande o card para 12 colunas quando a Biblioteca está aberta
-    // para que a grade de 4/5 colunas tenha leitura ampla e confortável
-    if (loadCoversSection && bannerTitleSection) {
-      loadCoversSection.classList.toggle('lg:col-span-5', !isLibrary);
-      loadCoversSection.classList.toggle('lg:col-span-12', isLibrary);
-      bannerTitleSection.classList.toggle('lg:col-span-7', !isLibrary);
-      bannerTitleSection.classList.toggle('lg:col-span-12', isLibrary);
-    }
-  }
-
-  tabDeviceBtn.addEventListener('click', () => setActiveTab('device'));
-  tabLibraryBtn.addEventListener('click', () => setActiveTab('library'));
-
-  // =========================================================
-  // 3. CARREGAMENTO DO CATÁLOGO (./capas/capas.json)
-  // =========================================================
-
-  function updateCountBadge() {
-    if (!libraryCountBadge) return;
+  function updateCountBadges() {
     const total = libState.items.length;
-    libraryCountBadge.textContent = String(total);
     const label = translate('library.availableCountAria', { count: total });
-    libraryCountBadge.setAttribute('title', label);
-    libraryCountBadge.setAttribute('aria-label', label);
+
+    [libraryCountBadge, sidebarLibraryCountBadge].forEach((badge) => {
+      if (!badge) return;
+      badge.textContent = String(total);
+      badge.setAttribute('title', label);
+      badge.setAttribute('aria-label', label);
+    });
   }
 
   async function loadCatalog() {
@@ -244,20 +202,20 @@
       }
 
       libState.status = 'ready';
-      updateCountBadge();
+      updateCountBadges();
       renderCategoriesPills();
       renderLibraryView();
     } catch (err) {
       console.warn('Falha ao carregar catálogo de capas:', err);
       libState.status = 'error';
-      updateCountBadge();
+      updateCountBadges();
       renderCategoriesPills();
       renderLibraryView();
     }
   }
 
   // =========================================================
-  // 4. FILTRO POR CATEGORIA E BUSCA INSTANTÂNEA
+  // 3. FILTRO POR CATEGORIA E BUSCA INSTANTÂNEA
   // =========================================================
 
   function getFilteredItems() {
@@ -301,8 +259,8 @@
       btn.setAttribute('aria-pressed', String(isActive));
 
       btn.className = isActive
-        ? 'px-3 py-1.5 rounded-full text-xs font-bold bg-purple-600 text-white border border-purple-600 dark:bg-purple-500 dark:border-purple-400 shadow-sm transition-all active:scale-[0.98]'
-        : 'px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border border-zinc-300 dark:bg-[#1b1b25] dark:hover:bg-[#252534] dark:text-zinc-300 dark:border-[#2c2c3a] transition-all active:scale-[0.98]';
+        ? 'px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-zinc-900 text-white border border-zinc-900 dark:bg-white dark:text-[#09090b] dark:border-white shadow-sm transition-all active:scale-[0.98]'
+        : 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border border-zinc-300 dark:bg-[#16161a] dark:hover:bg-[#27272a] dark:text-zinc-300 dark:border-[#27272a] transition-all active:scale-[0.98]';
 
       btn.textContent = `${getCategoryDisplayLabel(entry.key)} (${entry.count})`;
 
@@ -318,7 +276,7 @@
   }
 
   // =========================================================
-  // 5. RENDERIZAÇÃO DA GRADE E SINCRONIZAÇÃO DE SELOS #1..#10
+  // 4. RENDERIZAÇÃO DA GRADE E ALTO CONTRASTE NOS SELECIONADOS
   // =========================================================
 
   function applyCardSelectionVisual(cardEntry, slotIndex) {
@@ -341,12 +299,12 @@
     if (isSelected) {
       const slotNumber = slotIndex + 1;
       button.className =
-        'group relative flex flex-col text-left rounded-xl p-1.5 cursor-pointer select-none bg-purple-50 hover:bg-purple-100/80 dark:bg-purple-950/50 dark:hover:bg-purple-950/70 border-2 border-purple-600 dark:border-purple-500 ring-2 ring-purple-500/40 transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500' +
+        'group relative flex flex-col text-left rounded-2xl p-2 cursor-pointer select-none bg-zinc-900/[0.06] hover:bg-zinc-900/[0.1] dark:bg-[#1c1c21] dark:hover:bg-[#24242b] border-2 border-zinc-950 dark:border-white ring-2 ring-zinc-900/20 dark:ring-white/25 shadow-md transition-all active:scale-[0.98] focus:outline-none' +
         (isPending ? ' opacity-60 pointer-events-none' : '');
 
       if (titleSpan) {
         titleSpan.className =
-          'mt-1.5 w-full text-[11px] sm:text-xs font-bold leading-tight text-zinc-900 dark:text-white line-clamp-2 break-words';
+          'mt-2 w-full text-xs font-extrabold leading-tight text-zinc-950 dark:text-white line-clamp-2 break-words';
       }
 
       const removeLabel = translate('library.cardRemoveAria', {
@@ -360,12 +318,12 @@
       slotBadge.classList.remove('hidden');
     } else {
       button.className =
-        'group relative flex flex-col text-left rounded-xl p-1.5 cursor-pointer select-none bg-zinc-50 hover:bg-zinc-100 dark:bg-[#0b0b0f] dark:hover:bg-[#191924] border border-zinc-200/90 hover:border-purple-400 dark:border-[#252534] dark:hover:border-purple-400/70 transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500' +
+        'group relative flex flex-col text-left rounded-2xl p-2 cursor-pointer select-none bg-white hover:bg-zinc-50 dark:bg-[#111114] dark:hover:bg-[#16161a] border border-zinc-200 hover:border-zinc-400 dark:border-[#27272a] dark:hover:border-[#52525b] shadow-sm dark:shadow-none transition-all active:scale-[0.98] focus:outline-none' +
         (isPending ? ' opacity-60 pointer-events-none' : '');
 
       if (titleSpan) {
         titleSpan.className =
-          'mt-1.5 w-full text-[11px] sm:text-xs font-bold leading-tight text-zinc-800 dark:text-zinc-100 line-clamp-2 break-words';
+          'mt-2 w-full text-xs font-bold leading-tight text-zinc-800 dark:text-zinc-200 line-clamp-2 break-words';
       }
 
       const addLabel = translate('library.cardAddAria', { name: item.name });
@@ -429,7 +387,7 @@
       // Container 1:1 da capa
       const thumbWrap = document.createElement('div');
       thumbWrap.className =
-        'relative w-full aspect-square rounded-lg overflow-hidden bg-zinc-200 dark:bg-[#14141d]';
+        'relative w-full aspect-square rounded-xl overflow-hidden bg-zinc-200 dark:bg-[#09090b]';
 
       const img = document.createElement('img');
       img.crossOrigin = 'anonymous';
@@ -441,11 +399,11 @@
         'w-full h-full object-cover block transition-transform duration-200 group-hover:scale-[1.03]';
       thumbWrap.appendChild(img);
 
-      // Botão compacto de Visualizar/Baixar no canto superior esquerdo (Fase 4)
+      // Botão compacto de Visualizar/Baixar no canto superior esquerdo (Fase 4 — stopPropagation intacto)
       const downloadBtn = document.createElement('button');
       downloadBtn.type = 'button';
       downloadBtn.className =
-        'absolute top-1.5 left-1.5 z-10 w-7 h-7 rounded-lg bg-black/80 hover:bg-purple-600 active:scale-95 text-white border border-white/25 shadow-md backdrop-blur-[2px] flex items-center justify-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400';
+        'absolute top-2 left-2 z-10 w-7 h-7 rounded-lg bg-black/80 hover:bg-white hover:text-zinc-950 active:scale-95 text-white border border-white/25 shadow-md backdrop-blur-[2px] flex items-center justify-center transition-all focus:outline-none';
       downloadBtn.innerHTML =
         '<svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>';
       downloadBtn.addEventListener('click', (event) => {
@@ -455,16 +413,15 @@
       });
       thumbWrap.appendChild(downloadBtn);
 
-      // Selo visual de posição (#1 a #10) no canto superior direito quando presente na thumb
+      // Selo visual de posição (#1 a #10) de alto contraste no canto superior direito
       const slotBadge = document.createElement('span');
       slotBadge.className =
-        'hidden absolute top-1.5 right-1.5 px-2 py-0.5 rounded-md bg-purple-600 text-white text-[11px] font-extrabold leading-tight shadow-md border border-white/25';
+        'hidden absolute top-2 right-2 px-2 py-0.5 rounded-md bg-zinc-950 text-white dark:bg-white dark:text-[#09090b] text-[11px] font-black leading-tight shadow-lg ring-2 ring-white/85 dark:ring-black/75';
       thumbWrap.appendChild(slotBadge);
 
-      // Nome legível do Phonk logo abaixo da capa
       const titleSpan = document.createElement('span');
       titleSpan.className =
-        'mt-1.5 w-full text-[11px] sm:text-xs font-bold leading-tight text-zinc-800 dark:text-zinc-100 line-clamp-2 break-words';
+        'mt-2 w-full text-xs font-bold leading-tight text-zinc-800 dark:text-zinc-200 line-clamp-2 break-words';
       titleSpan.textContent = item.name;
 
       card.appendChild(thumbWrap);
@@ -490,7 +447,7 @@
   }
 
   // =========================================================
-  // 6. INTERAÇÕES DE 1 TOQUE E "COMPLETAR VAZIOS"
+  // 5. INTERAÇÕES DE 1 TOQUE E "COMPLETAR VAZIOS"
   // =========================================================
 
   async function handleCoverCardClick(item) {
@@ -528,6 +485,15 @@
     }
   }
 
+  function setFillButtonsBusy(busy) {
+    [fillEmptyBtn, floatingFillBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.disabled = busy;
+      btn.classList.toggle('opacity-60', busy);
+      btn.classList.toggle('pointer-events-none', busy);
+    });
+  }
+
   async function handleFillEmpty() {
     if (libState.isFillingBatch || libState.status !== 'ready') return;
 
@@ -545,7 +511,6 @@
       return;
     }
 
-    // Embaralha cópia (Fisher-Yates) para escolher capas aleatórias do filtro atual
     const pool = available.slice();
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -555,8 +520,7 @@
     const selectedBatch = pool.slice(0, emptyCount);
 
     libState.isFillingBatch = true;
-    fillEmptyBtn.disabled = true;
-    fillEmptyBtn.classList.add('opacity-60', 'pointer-events-none');
+    setFillButtonsBusy(true);
 
     try {
       const result = await app.fillEmptyWithLibraryCovers(selectedBatch);
@@ -573,13 +537,12 @@
       }
     } finally {
       libState.isFillingBatch = false;
-      fillEmptyBtn.disabled = false;
-      fillEmptyBtn.classList.remove('opacity-60', 'pointer-events-none');
+      setFillButtonsBusy(false);
     }
   }
 
   // =========================================================
-  // 6.5 MODAL DE VISUALIZAÇÃO E DOWNLOAD INDIVIDUAL (FASE 4)
+  // 6. MODAL DE VISUALIZAÇÃO E DOWNLOAD INDIVIDUAL (FASE 4)
   // =========================================================
 
   function loadExportImage(url) {
@@ -720,7 +683,7 @@
         }
       } else {
         coverModalToggleGridBtn.className =
-          'w-full py-2.5 px-4 rounded-xl bg-purple-600/10 hover:bg-purple-600/20 border border-purple-500/30 text-purple-800 dark:bg-purple-500/15 dark:hover:bg-purple-500/25 dark:border-purple-400/35 dark:text-purple-200 font-bold text-xs sm:text-sm transition-all active:scale-[0.99] flex items-center justify-center gap-2' +
+          'w-full py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-[#09090b] font-extrabold text-xs sm:text-sm transition-all active:scale-[0.99] flex items-center justify-center gap-2' +
           (isPending ? ' opacity-60 pointer-events-none' : '');
         coverModalToggleGridLabelEl.setAttribute('data-i18n', 'library.modalAddToThumb');
         coverModalToggleGridLabelEl.textContent = translate('library.modalAddToThumb');
@@ -766,8 +729,14 @@
     }
 
     const editorModal = document.getElementById('coverEditorModal');
-    const isEditorOpen = editorModal && !editorModal.classList.contains('hidden');
-    if (!isEditorOpen) {
+    const infoModal = document.getElementById('infoModal');
+    const isMobileEditorOpen =
+      window.innerWidth < 1024 &&
+      editorModal &&
+      !editorModal.classList.contains('hidden');
+    const isInfoOpen = infoModal && !infoModal.classList.contains('hidden');
+
+    if (!isMobileEditorOpen && !isInfoOpen) {
       document.body.classList.remove('overflow-hidden');
     }
   }
@@ -858,6 +827,11 @@
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && modalState.isOpen) {
+      const infoModal = document.getElementById('infoModal');
+      if (infoModal && !infoModal.classList.contains('hidden')) {
+        return;
+      }
+      event.preventDefault();
       event.stopPropagation();
       closeCoverModal();
     }
@@ -908,16 +882,18 @@
     fillEmptyBtn.addEventListener('click', handleFillEmpty);
   }
 
-  // Mantém os selos #1..#10 e o modal sincronizados quando o usuário embaralha, limpa, faz upload ou troca posições
+  if (floatingFillBtn) {
+    floatingFillBtn.addEventListener('click', handleFillEmpty);
+  }
+
   app.onSlotsChange((snapshot) => {
     syncSelectionBadges(snapshot);
     syncCoverModalUI(snapshot);
   });
 
-  // Responde instantaneamente à troca de idioma PT-BR <-> EN sem recarregar a página
   if (window.zeroI18n && typeof window.zeroI18n.onChange === 'function') {
     window.zeroI18n.onChange(() => {
-      updateCountBadge();
+      updateCountBadges();
       renderCategoriesPills();
       if (libState.status === 'ready' && getFilteredItems().length === 0) {
         renderLibraryView();
@@ -928,7 +904,6 @@
     });
   }
 
-  // Aplica traduções estáticas dos novos elementos do DOM e carrega o catálogo inicial
   if (window.zeroI18n && typeof window.zeroI18n.applyTranslations === 'function') {
     window.zeroI18n.applyTranslations();
   }
